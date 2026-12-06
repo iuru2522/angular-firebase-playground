@@ -55,16 +55,30 @@
                 }
               </div>
               <div class="profile-preferences">
-                <div class="profile-field">
+                <div class="profile-field profile-select-field">
                   <span id="timezone-label" class="field-label">Time zone</span>
-                  <mat-select id="profile-timezone" formControlName="timeZone" aria-labelledby="timezone-label" panelClass="settings-select-panel" [disableOptionCentering]="true">
-                    @for (zone of timeZones(); track zone) { <mat-option [value]="zone">{{ zone }}</mat-option> }
+                  <mat-select id="profile-timezone" class="settings-profile-select" formControlName="timeZone" aria-labelledby="timezone-label" panelClass="settings-select-panel" [disableOptionCentering]="true" [hideSingleSelectionIndicator]="true">
+                    @for (zone of timeZones(); track zone) {
+                      <mat-option [value]="zone">
+                        <span class="settings-option-marker" aria-hidden="true">
+                          @if (form.controls.timeZone.value === zone) { <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg> }
+                        </span>
+                        <span>{{ zone }}</span>
+                      </mat-option>
+                    }
                   </mat-select>
                 </div>
-                <div class="profile-field">
+                <div class="profile-field profile-select-field">
                   <span id="language-label" class="field-label">Language</span>
-                  <mat-select id="profile-language" formControlName="language" aria-labelledby="language-label" panelClass="settings-select-panel" [disableOptionCentering]="true">
-                    @for (language of languages; track language.value) { <mat-option [value]="language.value">{{ language.label }}</mat-option> }
+                  <mat-select id="profile-language" class="settings-profile-select" formControlName="language" aria-labelledby="language-label" panelClass="settings-select-panel" [disableOptionCentering]="true" [hideSingleSelectionIndicator]="true">
+                    @for (language of languages; track language.value) {
+                      <mat-option [value]="language.value">
+                        <span class="settings-option-marker" aria-hidden="true">
+                          @if (form.controls.language.value === language.value) { <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg> }
+                        </span>
+                        <span>{{ language.label }}</span>
+                      </mat-option>
+                    }
                   </mat-select>
                 </div>
               </div>
