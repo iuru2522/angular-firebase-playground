@@ -5,7 +5,7 @@ import { tap, switchMap } from 'rxjs/operators';
 import { getAuth, signInWithEmailAndPassword, signOut as firebaseSignOut, setPersistence, getRedirectResult, browserLocalPersistence, onAuthStateChanged, User, UserCredential, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { FirebaseInitService } from './firebase-init.service';
 import { AuthError, AuthErrorContext } from '../models/auth.types';
-import { createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, reload, sendPasswordResetEmail, updateProfile, verifyBeforeUpdateEmail } from 'firebase/auth';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -65,6 +65,19 @@ export class AuthService {
 
   sendPasswordResetEmail(email: string): Observable<void> {
     return from(sendPasswordResetEmail(this.firebase.auth, email));
+  }
+
+  async reloadCurrentUser(): Promise<void> {
+    const user = this.firebase.auth.currentUser;
+    if (!user) throw new Error('No user is currently signed in');
+    await reload(user);
+    this.currentUser.set(user);
+  }
+
+  requestEmailChange(email: string): Observable<void> {
+    const user = this.firebase.auth.currentUser;
+    if (!user) throw new Error('No user is currently signed in');
+    return from(verifyBeforeUpdateEmail(user, email));
   }
 
   updateUserProfile(displayName: string, photoUrl?: string): Observable<void> {

@@ -63,7 +63,7 @@ export const routes: Routes = [
     canActivate: [authGuard, RoleGuard],
     data: { roles: [UserRole.ADMIN] }
   },
-  { path: 'settings', component: Settings, canActivate: [authGuard] },
+  { path: 'settings', component: Settings, canActivate: [authGuard], canDeactivate: [(component: Settings) => component.canLeave()] },
   {
     path: 'test-cases',
     component: TestCasesComponent

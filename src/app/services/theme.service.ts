@@ -33,13 +33,14 @@ export class ThemeService implements OnDestroy {
     this.mediaQuery?.removeEventListener('change', this.onSystemChange);
   }
 
-  setPreference(preference: ThemePreference): void {
+  setPreference(preference: ThemePreference): boolean {
     this.preferenceSignal.set(preference);
 
     if (!isPlatformBrowser(this.platformId)) {
-      return;
+      return false;
     }
 
+    let stored = true;
     try {
       if (preference === 'system') {
         localStorage.removeItem(STORAGE_KEY);
@@ -48,9 +49,11 @@ export class ThemeService implements OnDestroy {
       }
     } catch {
       // The current document can still apply the preference without storage.
+      stored = false;
     }
 
     this.syncResolvedTheme();
+    return stored;
   }
 
   toggleLightDark(): void {
