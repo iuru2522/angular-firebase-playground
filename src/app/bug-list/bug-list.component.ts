@@ -10,7 +10,7 @@ import { BugListState } from './bug-list-state';
   selector: 'app-bug-list',
   imports: [DatePipe, TitleCasePipe, MatButtonModule, RouterLink],
   templateUrl: './bug-list.component.html',
-  styleUrl: './bug-list.component.css',
+  styleUrls: ['./bug-reports.css', './bug-list.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BugListComponent implements OnDestroy {

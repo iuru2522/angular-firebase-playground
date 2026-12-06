@@ -15,11 +15,11 @@
 
   @if (loading() || loadError() || bugs().length > 0 || hasFilters()) {
     <div class="reports-filters">
-      <label>Search bugs
+      <label class="reports-filter"><span>Search bugs</span>
         <input #search type="search" placeholder="Search by title or ID" [value]="state.search()"
           (input)="state.search.set(search.value)" />
       </label>
-      <label>Severity
+      <label class="reports-filter"><span>Severity</span>
         <select [value]="state.severity()" (change)="setSeverity($event)">
           <option value="">All severities</option>
           <option value="critical">Critical</option>
