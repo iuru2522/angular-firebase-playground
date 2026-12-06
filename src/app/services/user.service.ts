@@ -1,7 +1,7 @@
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { from, Observable, of } from 'rxjs';
-import { switchMap, map, catchError, shareReplay } from 'rxjs/operators';
+import { from, Observable, of, Subject } from 'rxjs';
+import { switchMap, map, shareReplay, startWith, tap } from 'rxjs/operators';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, DocumentReference, collection, getDocs } from 'firebase/firestore';
 
@@ -14,6 +14,7 @@ export class UserService {
     private readonly firebase = inject(FirebaseInitService);
     private readonly platformId = inject(PLATFORM_ID);
     private currentUserShared$: Observable<AppUser | null> | null = null;
+    private readonly currentUserRefresh = new Subject<void>();
 
     getCurrentUser(): Observable<AppUser | null> {
         if (!isPlatformBrowser(this.platformId)) return of(null);
@@ -23,7 +24,9 @@ export class UserService {
             }).pipe(
                 switchMap((authUser: FirebaseUser | null) => {
                     if (!authUser) return of(null);
-                    return this.getUserDocument(authUser.uid).pipe(
+                    return this.currentUserRefresh.pipe(
+                        startWith(undefined),
+                        switchMap(() => this.getUserDocument(authUser.uid)),
                         switchMap((userDoc: AppUser | null) => {
                             if (userDoc) return of(userDoc);
                             const now = new Date();
@@ -43,7 +46,8 @@ export class UserService {
                             return this.createUserDocument(newUser).pipe(
                                 switchMap(() => this.getUserDocument(authUser.uid))
                             );
-                        })
+                        }),
+                        map(user => user ? { ...user, email: authUser.email ?? user.email } : null)
                     );
                 }),
                 map((userDoc: AppUser | null) =>
@@ -75,7 +79,7 @@ export class UserService {
 
     updateUserDocument(uid: string, data: Partial<AppUser>): Observable<void> {
         const userDocRef = doc(this.firebase.firestore, 'users', uid);
-        return from(updateDoc(userDocRef, data));
+        return from(updateDoc(userDocRef, data)).pipe(tap(() => this.currentUserRefresh.next()));
     }
 
     updateUserRole(userId: string, role: UserRole): Promise<void> {
@@ -143,6 +147,8 @@ export class UserService {
             email: data.email,
             displayName: data.displayName,
             photoURL: data.photoURL,
+            timeZone: data.timeZone,
+            language: data.language,
             role: data.role,
             isActive: data.isActive,
             createdAt: data.createdAt instanceof Date ? data.createdAt : new Date(data.createdAt),

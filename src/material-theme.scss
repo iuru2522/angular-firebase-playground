@@ -66,3 +66,16 @@ html {
     )
   );
 }
+
+// Select panels render in the CDK overlay, outside the Settings component.
+.settings-select-panel {
+  @include mat.select-overrides((panel-background-color: var(--mat-sys-surface-container-high)));
+  @include mat.option-overrides((
+    label-text-size: 14px,
+    selected-state-layer-color: var(--mat-sys-secondary-container),
+    selected-state-label-text-color: var(--mat-sys-on-secondary-container),
+  ));
+  border-radius: 8px;
+  margin-block-start: 8px;
+  .mat-mdc-option { min-height: 40px; }
+}
