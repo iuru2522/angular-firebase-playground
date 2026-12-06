@@ -67,15 +67,41 @@ html {
   );
 }
 
+// The trigger is also Material's overlay origin. Match the complete field box,
+// including its label area, so the panel has the same width and left edge.
+.settings-profile-select .mat-mdc-select-trigger {
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 26px 12px 10px;
+}
+
 // Select panels render in the CDK overlay, outside the Settings component.
-.settings-select-panel {
+// Include Material's panel class so its default square attached corners lose.
+.settings-select-panel.mat-mdc-select-panel {
   @include mat.select-overrides((panel-background-color: var(--mat-sys-surface-container-high)));
   @include mat.option-overrides((
+    label-text-font: (Roboto, 'Helvetica Neue', sans-serif),
     label-text-size: 14px,
+    label-text-weight: 400,
+    label-text-line-height: 20px,
+    label-text-tracking: normal,
     selected-state-layer-color: var(--mat-sys-secondary-container),
     selected-state-label-text-color: var(--mat-sys-on-secondary-container),
   ));
   border-radius: 8px;
+  padding: 8px 4px;
   margin-block-start: 8px;
-  .mat-mdc-option { min-height: 40px; }
+  .mat-mdc-option { min-height: 40px; padding-inline: 8px; border-radius: 4px; }
+  .mat-mdc-option.mdc-list-item--selected:not(.mat-mdc-option-disabled) {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+  .mdc-list-item__primary-text { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+  .settings-option-marker { display: inline-flex; flex: 0 0 20px; align-items: center; }
+  .settings-option-marker svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+}
+
+.mat-mdc-select-panel-above .settings-select-panel.mat-mdc-select-panel {
+  border-radius: 8px;
+  margin-block: 0 8px;
 }

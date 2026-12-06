@@ -66,6 +66,10 @@ form { display: grid; gap: 20px; margin-block-start: 21px; }
   line-height: 20px;
 }
 .profile-field:focus-within { border-color: var(--mat-sys-primary); box-shadow: inset 0 0 0 1px var(--mat-sys-primary); }
+.profile-select-field { border: 0; box-shadow: inset 0 0 0 1px var(--mat-sys-outline-variant); }
+.profile-select-field:focus-within { box-shadow: inset 0 0 0 2px var(--mat-sys-primary); }
+.profile-select-field .field-label { inset-block-start: 7px; inset-inline-start: 12px; }
+.profile-select-field mat-select { padding: 0; }
 .profile-field.invalid { border-color: var(--mat-sys-error); }
 .profile-field:has(input:disabled), .profile-field:has(.mat-mdc-select-disabled) { opacity: 0.65; }
 .profile-preferences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
