@@ -1,6 +1,7 @@
 import { DatePipe, TitleCasePipe, ViewportScroller } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injector, OnDestroy, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Bug, BugService } from '../services/bug.service';
@@ -8,7 +9,7 @@ import { BugListState } from './bug-list-state';
 
 @Component({
   selector: 'app-bug-list',
-  imports: [DatePipe, TitleCasePipe, MatButtonModule, RouterLink],
+  imports: [DatePipe, TitleCasePipe, MatButtonModule, MatSelectModule, RouterLink],
   templateUrl: './bug-list.component.html',
   styleUrls: ['./bug-reports.css', './bug-list.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,8 +54,8 @@ export class BugListComponent implements OnDestroy {
     }
   }
 
-  protected setSeverity(event: Event): void {
-    this.state.severity.set((event.target as HTMLSelectElement).value as Bug['severity'] | '');
+  protected setSeverity(value: Bug['severity'] | ''): void {
+    this.state.severity.set(value);
   }
 
   protected clearFilters(): void {

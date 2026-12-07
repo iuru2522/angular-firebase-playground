@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BugService } from '../services/bug.service';
 
@@ -34,6 +36,13 @@ describe('FileBugComponent', () => {
     const navigate = spyOn(router, 'navigate').and.resolveTo(true);
     service.submitBug.and.rejectWith(new Error('Offline'));
     const host: HTMLElement = fixture.nativeElement;
+    const severity = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness.with({ selector: '#severity' }));
+    await severity.open();
+    const panel = document.querySelector<HTMLElement>('.app-select-panel')!;
+    const panelStyle = getComputedStyle(panel);
+    expect([panelStyle.borderTopLeftRadius, panelStyle.borderTopRightRadius,
+      panelStyle.borderBottomLeftRadius, panelStyle.borderBottomRightRadius]).toEqual(['12px', '12px', '12px', '12px']);
+    await severity.clickOptions({ text: 'Critical' });
     const title = host.querySelector<HTMLInputElement>('#title')!;
     const description = host.querySelector<HTMLTextAreaElement>('#description')!;
     title.value = 'Password reset fails';
@@ -53,6 +62,7 @@ describe('FileBugComponent', () => {
     form.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
     expect(service.submitBug).toHaveBeenCalledTimes(2);
+    expect(service.submitBug.calls.mostRecent().args[0].severity).toBe('critical');
     expect(navigate).toHaveBeenCalledWith(['/bug-list'], {
       state: { bugReportFeedback: 'Bug report filed.' },
     });

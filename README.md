@@ -2,6 +2,8 @@
 
 A playground for **BugTracker**, a role-based bug tracking workspace. It is a place to try Angular with Firebase Auth and Firestore: sign-in, roles, bug reports, test cases, and an admin user screen.
 
+Design reference: [design/LLM_CONTEXT.md](design/LLM_CONTEXT.md) explains how to use the local Figma extraction. See [design/README.md](design/README.md) for screen specs, assets, previews, and regeneration instructions.
+
 ## What it is for
 
 - Sign in with email and password or Google, register, and reset a password.

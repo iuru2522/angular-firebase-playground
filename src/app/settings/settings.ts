@@ -28,7 +28,7 @@ export class Settings {
   private readonly dialog = inject(MatDialog);
   private readonly discardDialog = viewChild<TemplateRef<unknown>>('discardDialog');
   protected readonly theme = inject(ThemeService);
-  protected readonly section = signal<'profile' | 'appearance'>('appearance');
+  protected readonly section = signal<'profile' | 'appearance' | 'account'>('appearance');
   protected readonly loadState = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly saving = signal(false);
   protected readonly profileNotice = signal('');
@@ -71,7 +71,7 @@ export class Settings {
     }
   }
 
-  protected selectSection(section: 'profile' | 'appearance'): void { this.section.set(section); }
+  protected selectSection(section: 'profile' | 'appearance' | 'account'): void { this.section.set(section); }
 
   protected setTheme(preference: ThemePreference): void {
     const stored = this.theme.setPreference(preference);

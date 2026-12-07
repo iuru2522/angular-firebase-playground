@@ -15,7 +15,7 @@ h2 { font-size: 20px; font-weight: 700; line-height: 28px; }
   font: inherit;
   font-size: 14px;
   line-height: 20px;
-  text-align: start;
+  text-align: center;
   cursor: pointer;
 }
 .settings-nav button.selected { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font-weight: 500; }
@@ -108,6 +108,14 @@ h3 { margin-block-start: 8px; font-size: 15px; font-weight: 400; line-height: 21
 }
 .theme-options button.selected { border-color: transparent; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
 button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 3px; }
+.account-panel { padding: 23px; }
+.account-availability { margin-block-start: 16px; padding: 10px 12px; line-height: 20px; }
+.account-action { margin-block-start: 24px; }
+.account-action h3 { margin: 0; font-size: 18px; font-weight: 500; line-height: 24px; }
+.account-action p { margin-block-start: 8px; color: var(--mat-sys-on-surface-variant); font-size: 14px; line-height: 20px; }
+.account-action button { min-block-size: 44px; margin-block-start: 16px; }
+.account-action + .account-action { border-block-start: 1px solid var(--mat-sys-outline-variant); padding-block-start: 24px; }
+.account-action-danger h3 { color: var(--mat-sys-error); }
 @media (max-width: 1023px) {
   .settings { margin-inline-start: 0; margin-block-start: 5px; max-inline-size: none; }
   .settings-layout { grid-template-columns: 160px minmax(0, 1fr); gap: 20px; }
@@ -119,4 +127,6 @@ button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset
   .settings-nav button { flex: 1; min-inline-size: 0; text-align: center; }
   .profile-preferences { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .theme-options { gap: 8px; }
+  .settings-nav button { padding-inline: 8px; }
+  .account-action button { inline-size: 100%; }
 }

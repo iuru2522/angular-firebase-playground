@@ -77,7 +77,8 @@ html {
 
 // Select panels render in the CDK overlay, outside the Settings component.
 // Include Material's panel class so its default square attached corners lose.
-.settings-select-panel.mat-mdc-select-panel {
+.settings-select-panel.mat-mdc-select-panel,
+.app-select-panel.mat-mdc-select-panel {
   @include mat.select-overrides((panel-background-color: var(--mat-sys-surface-container-high)));
   @include mat.option-overrides((
     label-text-font: (Roboto, 'Helvetica Neue', sans-serif),
@@ -88,7 +89,7 @@ html {
     selected-state-layer-color: var(--mat-sys-secondary-container),
     selected-state-label-text-color: var(--mat-sys-on-secondary-container),
   ));
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 8px 4px;
   margin-block-start: 8px;
   .mat-mdc-option { min-height: 40px; padding-inline: 8px; border-radius: 4px; }
@@ -101,7 +102,35 @@ html {
   .settings-option-marker svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
 }
 
-.mat-mdc-select-panel-above .settings-select-panel.mat-mdc-select-panel {
-  border-radius: 8px;
+.mat-mdc-select-panel-above .settings-select-panel.mat-mdc-select-panel,
+.mat-mdc-select-panel-above .app-select-panel.mat-mdc-select-panel {
+  border-radius: 12px;
   margin-block: 0 8px;
 }
+
+.app-select.mat-mdc-select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 8px;
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container-lowest);
+  font: inherit;
+}
+.app-select .mat-mdc-select-trigger {
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 10px 12px;
+}
+.app-select--compact .mat-mdc-select-trigger { min-height: 42px; }
+.app-select--filter.mat-mdc-select {
+  height: var(--reports-filter-height, 3.0625rem);
+  border-color: var(--mat-sys-outline-variant);
+  font-size: 13px;
+  line-height: 17px;
+}
+.app-select--filter .mat-mdc-select-trigger { height: 100%; min-height: 0; padding: 22px 12px 8px; }
+.app-select:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+.app-select.mat-mdc-select-invalid { border-color: var(--mat-sys-error); }
+.app-select.mat-mdc-select-disabled { opacity: 0.65; }
