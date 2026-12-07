@@ -1,5 +1,7 @@
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -66,7 +68,7 @@ describe('Administration workflows', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     const host = harness.routeNativeElement!;
-    expect(host.querySelector('select[aria-label="New role for Alex Morgan"]')).toBeNull();
+    expect(host.querySelector('mat-select[aria-label="New role for Alex Morgan"]')).toBeNull();
     const search = host.querySelector<HTMLInputElement>('#user-search')!;
     search.value = 'sam@';
     search.dispatchEvent(new Event('input'));
@@ -88,12 +90,13 @@ describe('Administration workflows', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     const host = harness.routeNativeElement!;
-    const role = host.querySelector<HTMLSelectElement>('#role-dev')!;
+    const role = host.querySelector<HTMLElement>('#role-dev')!;
+    const select = await TestbedHarnessEnvironment.loader(harness.fixture).getHarness(MatSelectHarness.with({ selector: '#role-dev' }));
     const update = host.querySelector<HTMLButtonElement>('button[aria-label="Update role for Jamie Park"]')!;
-    expect(role.value).toBe(UserRole.DEVELOPER);
+    expect(await select.getValueText()).toBe('Developer');
     expect(update.disabled).toBeTrue();
-    role.value = UserRole.QA_TESTER;
-    role.dispatchEvent(new Event('change'));
+    await select.open();
+    await select.clickOptions({ text: 'QA Tester' });
     harness.detectChanges();
     service.updateUserRole.and.rejectWith(new Error('Denied'));
     update.click();

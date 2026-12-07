@@ -15,3 +15,30 @@ app-root {
   display: block;
   min-height: 100%;
 }
+
+/* Keep plain controls and Material action links consistent, including wrapped labels. */
+button,
+a[mat-button],
+a[mat-flat-button],
+a[mat-stroked-button],
+a[mat-raised-button],
+a[mat-fab],
+a[mat-mini-fab],
+.btn {
+  text-align: center;
+}
+
+button:not([mat-icon-button]):not([mat-menu-item]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.mat-mdc-menu-item {
+  justify-content: center;
+}
+
+button.mat-mdc-menu-item .mat-mdc-menu-item-text {
+  flex: 0 1 auto;
+  text-align: center;
+}

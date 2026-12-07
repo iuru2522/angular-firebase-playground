@@ -6,6 +6,8 @@
         aria-controls="settings-content" (click)="selectSection('profile')">Profile</button>
       <button type="button" [class.selected]="section() === 'appearance'" [attr.aria-current]="section() === 'appearance' ? 'page' : null"
         aria-controls="settings-content" (click)="selectSection('appearance')">Appearance</button>
+      <button type="button" [class.selected]="section() === 'account'" [attr.aria-current]="section() === 'account' ? 'page' : null"
+        aria-controls="settings-content" (click)="selectSection('account')">Account</button>
     </nav>
     <div id="settings-content">
       @if (section() === 'appearance') {
@@ -20,6 +22,22 @@
             }
           </div>
           @if (themeNotice()) { <p class="settings-notice" role="status">{{ themeNotice() }}</p> }
+        </section>
+      } @else if (section() === 'account') {
+        <section class="settings-panel account-panel" aria-labelledby="account-title">
+          <h2 id="account-title">Account</h2>
+          <p class="profile-description">Manage your data and account.</p>
+          <p id="account-availability" class="settings-notice account-availability">These account actions are coming soon.</p>
+          <section class="account-action" aria-labelledby="export-data-title">
+            <h3 id="export-data-title">Export data</h3>
+            <p id="export-data-description">Download all your data in CSV format.</p>
+            <button mat-stroked-button type="button" disabled aria-describedby="export-data-description account-availability">Export data (CSV)</button>
+          </section>
+          <section class="account-action account-action-danger" aria-labelledby="delete-account-title">
+            <h3 id="delete-account-title">Delete account</h3>
+            <p id="delete-account-description">Permanently delete your account and all associated data.</p>
+            <button mat-stroked-button type="button" disabled aria-describedby="delete-account-description account-availability">Delete account</button>
+          </section>
         </section>
       } @else {
         <section class="settings-panel profile-panel" aria-labelledby="profile-title" [attr.aria-busy]="loadState() === 'loading' || saving()">

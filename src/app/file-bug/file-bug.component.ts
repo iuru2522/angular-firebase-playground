@@ -3,6 +3,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, Observable } from 'rxjs';
@@ -10,7 +11,7 @@ import { Bug, BugService } from '../services/bug.service';
 
 @Component({
   selector: 'app-file-bug',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, RouterLink],
+  imports: [ReactiveFormsModule, MatButtonModule, MatSelectModule, MatDialogModule, RouterLink],
   templateUrl: './file-bug.component.html',
   styleUrls: ['../bug-list/bug-reports.css', './file-bug.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +70,7 @@ export class FileBugComponent {
     this.submitted.set(true);
     if (this.form.invalid) return;
     this.submitting.set(true);
+    this.form.disable({ emitEvent: false });
     this.saveError.set(false);
     const id = this.bugId();
     try {
@@ -79,6 +81,7 @@ export class FileBugComponent {
       this.saveError.set(true);
       return;
     } finally {
+      this.form.enable({ emitEvent: false });
       this.submitting.set(false);
     }
     this.form.markAsPristine();

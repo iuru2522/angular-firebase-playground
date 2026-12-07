@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
@@ -45,7 +47,9 @@ describe('TestCaseFormComponent', () => {
     set('title', 'New test case');
     set('testCaseId', 'TC-001');
     set('description', 'Verify the password reset flow.');
-    set('testType', 'regression');
+    const type = await TestbedHarnessEnvironment.loader(harness.fixture).getHarness(MatSelectHarness.with({ selector: '#testType' }));
+    await type.open();
+    await type.clickOptions({ text: 'Regression' });
     await submit();
     expect(harness.routeNativeElement?.textContent).toContain('This test case ID already exists');
     expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('#title')?.value).toBe('New test case');

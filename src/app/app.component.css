@@ -3,6 +3,7 @@
   --app-rail-width: 88px;
   --app-navigation-height: 72px;
   --app-rail-fab-size: 56px;
+  --app-rail-fab-radius: 16px;
   --app-rail-item-gap: 16px;
   --app-rail-indicator-width: 56px;
   --app-rail-home-offset: 12px;
@@ -275,14 +276,16 @@
 .app-navigation--rail .app-navigation__link--create .app-navigation__indicator {
   inline-size: var(--app-rail-fab-size);
   block-size: var(--app-rail-fab-size);
-  border-radius: var(--mat-sys-corner-large);
+  border-radius: var(--app-rail-fab-radius);
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
 }
 
-.app-navigation--rail .app-navigation__link--create:not(.app-navigation__link--active) .app-navigation__indicator {
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+.app-navigation__link--create .mat-icon {
+  inline-size: 24px;
+  block-size: 24px;
+  font-size: 24px;
+  line-height: 24px;
 }
 
 .app-navigation--rail .app-navigation__link--create + .app-navigation__link {
@@ -313,6 +316,7 @@
     --app-page-padding: 1.5rem;
     --app-rail-width: 76px;
     --app-rail-fab-size: 48px;
+    --app-rail-fab-radius: 14px;
     --app-rail-item-gap: 12px;
     --app-rail-indicator-width: 52px;
     --app-rail-home-offset: 15px;

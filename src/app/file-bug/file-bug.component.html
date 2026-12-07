@@ -50,11 +50,12 @@
           @if (invalidDescription) {
             <p id="description-error" class="reports-error">Enter a description with at least 10 characters.</p>
           }
-          <label for="severity">Severity</label>
-          <select id="severity" formControlName="severity" aria-describedby="severity-help">
-            <option value="low">Low</option><option value="medium">Medium</option>
-            <option value="high">High</option><option value="critical">Critical</option>
-          </select>
+          <label id="severity-label">Severity</label>
+          <mat-select id="severity" class="app-select" formControlName="severity" aria-labelledby="severity-label" aria-describedby="severity-help"
+            panelClass="app-select-panel" [disableOptionCentering]="true">
+            <mat-option value="low">Low</mat-option><mat-option value="medium">Medium</mat-option>
+            <mat-option value="high">High</mat-option><mat-option value="critical">Critical</mat-option>
+          </mat-select>
           <p id="severity-help">Low is the default. Choose a higher severity if the impact is greater.</p>
         </fieldset>
 

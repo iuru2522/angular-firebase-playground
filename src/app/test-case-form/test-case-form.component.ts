@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal, TemplateRef, viewCh
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, Observable } from 'rxjs';
@@ -16,7 +17,7 @@ const defaults = {
 
 @Component({
   selector: 'app-test-case-form',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, RouterLink, TitleCasePipe],
+  imports: [ReactiveFormsModule, MatButtonModule, MatSelectModule, MatDialogModule, RouterLink, TitleCasePipe],
   templateUrl: './test-case-form.component.html',
   styleUrls: ['../test-cases/test-case-shell.css', './test-case-form.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

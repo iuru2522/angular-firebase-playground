@@ -57,28 +57,30 @@
         <h2>Classification</h2>
         <div class="test-classification">
           <div class="test-field">
-            <label for="testType">Test type</label>
-            <select id="testType" formControlName="testType" required
+            <label id="test-type-label">Test type</label>
+            <mat-select id="testType" class="app-select" formControlName="testType" required placeholder="Select type"
+              aria-labelledby="test-type-label" panelClass="app-select-panel" [disableOptionCentering]="true"
               [attr.aria-invalid]="form.controls.testType.touched && form.controls.testType.invalid || null"
               [attr.aria-describedby]="form.controls.testType.touched && form.controls.testType.invalid ? 'type-error' : null">
-              <option value="" disabled>Select type</option>
-              @for (type of types; track type) { <option [value]="type">{{ type | titlecase }}</option> }
-            </select>
+              @for (type of types; track type) { <mat-option [value]="type">{{ type | titlecase }}</mat-option> }
+            </mat-select>
             @if (form.controls.testType.touched && form.controls.testType.invalid) {
               <p id="type-error" class="test-error">Choose a test type.</p>
             }
           </div>
           <div class="test-field">
-            <label for="priority">Priority</label>
-            <select id="priority" formControlName="priority">
-              @for (priority of priorities; track priority) { <option [value]="priority">{{ priority | titlecase }}</option> }
-            </select>
+            <label id="priority-label">Priority</label>
+            <mat-select id="priority" class="app-select" formControlName="priority" aria-labelledby="priority-label"
+              panelClass="app-select-panel" [disableOptionCentering]="true">
+              @for (priority of priorities; track priority) { <mat-option [value]="priority">{{ priority | titlecase }}</mat-option> }
+            </mat-select>
           </div>
           <div class="test-field">
-            <label for="status">Status</label>
-            <select id="status" formControlName="status">
-              @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
-            </select>
+            <label id="status-label">Status</label>
+            <mat-select id="status" class="app-select" formControlName="status" aria-labelledby="status-label"
+              panelClass="app-select-panel" [disableOptionCentering]="true">
+              @for (status of statuses; track status) { <mat-option [value]="status">{{ status }}</mat-option> }
+            </mat-select>
           </div>
         </div>
       </fieldset>

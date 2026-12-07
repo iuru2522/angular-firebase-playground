@@ -19,15 +19,16 @@
         <input #search type="search" placeholder="Search by title or ID" [value]="state.search()"
           (input)="state.search.set(search.value)" />
       </label>
-      <label class="reports-filter"><span>Severity</span>
-        <select [value]="state.severity()" (change)="setSeverity($event)">
-          <option value="">All severities</option>
-          <option value="critical">Critical</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
-      </label>
+      <div class="reports-filter"><span id="severity-filter-label">Severity</span>
+        <mat-select class="app-select app-select--filter" aria-labelledby="severity-filter-label" [value]="state.severity()" (selectionChange)="setSeverity($event.value)"
+          panelClass="app-select-panel" [disableOptionCentering]="true">
+          <mat-option value="">All severities</mat-option>
+          <mat-option value="critical">Critical</mat-option>
+          <mat-option value="high">High</mat-option>
+          <mat-option value="medium">Medium</mat-option>
+          <mat-option value="low">Low</mat-option>
+        </mat-select>
+      </div>
     </div>
   }
 

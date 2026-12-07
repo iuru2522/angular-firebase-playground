@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -21,7 +22,7 @@ interface RowFeedback {
   templateUrl: './admin-users-table.component.html',
   styleUrls: ['../admin-shell.css', './admin-users-table.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatDialogModule, RouterLink],
+  imports: [MatButtonModule, MatSelectModule, MatDialogModule, RouterLink],
 })
 export class AdminUsersTableComponent {
   private readonly service = inject(UserService);

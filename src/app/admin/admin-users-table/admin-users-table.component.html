@@ -43,14 +43,15 @@
             </div>
             @if (canEditRole(user)) {
               <div class="role-controls">
-                <label [for]="'role-' + user.id">New role</label>
+                <label [id]="'role-label-' + user.id">New role</label>
                 <div class="role-actions">
-                  <select #role [id]="'role-' + user.id" [disabled]="pending"
-                    [attr.aria-label]="'New role for ' + (user.displayName || user.email)" (change)="selectRole(user, role.value)">
+                  <mat-select class="app-select app-select--compact" [id]="'role-' + user.id" [disabled]="pending" [value]="roleDraft(user)"
+                    [attr.aria-label]="'New role for ' + (user.displayName || user.email)" (selectionChange)="selectRole(user, $event.value)"
+                    panelClass="app-select-panel" [disableOptionCentering]="true">
                     @for (option of roles; track option) {
-                      <option [value]="option" [selected]="option === roleDraft(user)">{{ roleLabels[option] }}</option>
+                      <mat-option [value]="option">{{ roleLabels[option] }}</mat-option>
                     }
-                  </select>
+                  </mat-select>
                   <button mat-flat-button type="button" [disabled]="pending || roleDraft(user) === user.role"
                     [attr.aria-label]="'Update role for ' + (user.displayName || user.email)" (click)="confirmRole(changeDialog, user)">Update role</button>
                 </div>

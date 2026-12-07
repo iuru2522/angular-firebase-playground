@@ -12,6 +12,7 @@
   margin-block-start: 0.25rem;
 }
 .reports-filters {
+  --reports-filter-height: 3.0625rem;
   display: grid;
   grid-template-columns: minmax(0, 17.375rem) minmax(0, 9.375rem);
   gap: 0.5rem;
@@ -21,6 +22,7 @@
   min-width: 0;
 }
 .reports-filter > span {
+  z-index: 1;
   position: absolute;
   inset-block-start: 0.4375rem;
   inset-inline-start: 0.75rem;
@@ -30,8 +32,8 @@
   line-height: 0.9375rem;
   pointer-events: none;
 }
-.reports-filter input, .reports-filter select {
-  height: 3.0625rem;
+.reports-filter input {
+  height: var(--reports-filter-height);
   min-height: 0;
   padding: 1.375rem 0.75rem 0.5rem;
   border-color: var(--mat-sys-outline-variant);
