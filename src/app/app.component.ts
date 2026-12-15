@@ -45,7 +45,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private authSubscription?: Subscription;
 
-  readonly user = signal<AppUser | null>(null);
+  readonly user = signal<AppUser | null | undefined>(undefined);
   readonly isAuthenticated = computed(() => !!this.user());
   readonly accountName = computed(() => {
     const user = this.user();

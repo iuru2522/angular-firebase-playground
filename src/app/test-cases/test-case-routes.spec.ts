@@ -4,7 +4,6 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { routes } from '../app.routes';
-import { clientAuthPaths } from '../client-auth-paths';
 import { UserRole } from '../models';
 import { UserService } from '../services/user.service';
 import { TestCaseFormComponent } from '../test-case-form/test-case-form.component';
@@ -16,10 +15,10 @@ class RedirectPage {}
 
 describe('Test Cases route access', () => {
   const protectedRoutes = [
-    { path: 'test-cases', url: '/test-cases', component: TestCasesComponent },
-    { path: 'test-cases-form', url: '/test-cases-form', component: TestCaseFormComponent },
-    { path: 'test-cases/:id', url: '/test-cases/TC-001', component: TestCaseDetailsComponent },
-    { path: 'test-cases-form/:id', url: '/test-cases-form/TC-001', component: TestCaseFormComponent },
+    { url: '/test-cases', component: TestCasesComponent },
+    { url: '/test-cases-form', component: TestCaseFormComponent },
+    { url: '/test-cases/TC-001', component: TestCaseDetailsComponent },
+    { url: '/test-cases-form/TC-001', component: TestCaseFormComponent },
   ];
 
   function setup(user: { isActive: boolean; role: UserRole } | null) {
@@ -35,7 +34,7 @@ describe('Test Cases route access', () => {
     });
   }
 
-  for (const { path, url, component } of protectedRoutes) {
+  for (const { url, component } of protectedRoutes) {
     it(`redirects a signed-out user on initial navigation to ${url}`, async () => {
       setup(null);
       const harness = await RouterTestingHarness.create(url);
@@ -51,7 +50,6 @@ describe('Test Cases route access', () => {
 
     it(`loads ${url} for an active account`, async () => {
       setup({ isActive: true, role: UserRole.REPORTER });
-      expect(clientAuthPaths).toContain(path);
       const harness = await RouterTestingHarness.create(url);
       expect(TestBed.inject(Router).url).toBe(url);
       expect(harness.routeDebugElement?.componentInstance).toBeInstanceOf(component);

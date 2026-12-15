@@ -1,4 +1,7 @@
-@if (user(); as account) {
+@let account = user();
+@if (account === undefined) {
+  <p class="landing-loading" role="status">Loading your workspace…</p>
+} @else if (account) {
   <app-workspace [user]="account" />
 } @else {
   <div class="landing-page gh-theme landing-page--fullbleed landing-page--guest">

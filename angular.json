@@ -54,12 +54,7 @@
               "@grpc/grpc-js",
               "@grpc/proto-loader"
             ],
-            "inlineStyleLanguage": "css",
-            "server": "src/main.server.ts",
-            "prerender": false,
-            "ssr": {
-              "entry": "src/server.ts"
-            }
+            "inlineStyleLanguage": "css"
           },
           "configurations": {
             "production": {
