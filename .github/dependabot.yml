@@ -16,6 +16,11 @@ updates:
     ignore:
       - dependency-name: "typescript"
         versions: [">=6.1.0"]
+      # Karma and Zone.js require Jasmine 6.
+      - dependency-name: "jasmine-core"
+        versions: [">=7.0.0"]
+      - dependency-name: "@types/jasmine"
+        versions: [">=7.0.0"]
 
     groups:
       all-updates:
