@@ -4,6 +4,8 @@ A playground for **BugTracker**, a role-based bug tracking workspace. It is a pl
 
 Design reference: [design/LLM_CONTEXT.md](design/LLM_CONTEXT.md) explains how to use the local Figma extraction. See [design/README.md](design/README.md) for screen specs, assets, previews, and regeneration instructions.
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the current source layout and data-access, state, and UI boundaries.
+
 ## What it is for
 
 - Sign in with email and password or Google, register, and reset a password.
@@ -31,7 +33,7 @@ corepack enable
 pnpm install
 ```
 
-You need a Firebase project with Authentication (email/password and Google) and Firestore enabled. The web config lives in `src/app/firebase-config.ts`.
+You need a Firebase project with Authentication (email/password and Google) and Firestore enabled. The web config lives in `src/app/core/firebase/firebase-config.ts`.
 
 ## Development server
 
@@ -62,7 +64,8 @@ pnpm test
 | `/` | Everyone |
 | `/signin`, `/register`, `/forgot-password` | Everyone |
 | `/file-bug`, `/bug-list`, `/bug-details/:id`, `/bug-edit/:id`, `/settings` | Signed-in users |
-| `/admin/users`, `/admin/users-table` | Admins |
+| `/admin/users` | Admins |
+| `/admin/users-table` | Legacy route; redirects to `/admin/users` |
 | `/test-cases`, `/test-cases-form`, `/test-cases/:id`, `/test-cases-form/:id` | Active signed-in users |
 
 ## Firestore Security Rules

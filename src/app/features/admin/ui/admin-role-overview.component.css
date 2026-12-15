@@ -1,0 +1,28 @@
+.management-roles {
+  margin-block-start: 1.5rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 1rem;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.management-roles dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  margin-block: 1rem 0;
+}
+
+.management-roles dt {
+  font-weight: 600;
+}
+
+.management-roles dd {
+  margin: 0.25rem 0 0;
+  color: var(--mat-sys-on-surface-variant);
+}

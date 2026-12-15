@@ -1,0 +1,32 @@
+.admin-filters {
+  display: grid;
+  gap: 0.55rem;
+  margin-block-end: 1rem;
+}
+
+label {
+  font-weight: 500;
+}
+
+input {
+  box-sizing: border-box;
+  width: min(100%, 27rem);
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 0.5rem;
+  font: inherit;
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+input:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.filter-selected {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}

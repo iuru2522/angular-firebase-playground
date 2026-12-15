@@ -13,6 +13,9 @@
     "isolatedModules": true,
     "esModuleInterop": true,
     "experimentalDecorators": true,
+    "paths": {
+      "@app/*": ["./src/app/*"]
+    },
     "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
