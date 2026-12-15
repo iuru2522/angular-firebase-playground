@@ -1,6 +1,9 @@
 @let account = user();
 @if (account === undefined) {
-  <p class="landing-loading" role="status">Loading your workspace…</p>
+  <div class="landing-loading" role="status" aria-live="polite">
+    <span class="landing-loading__spinner" aria-hidden="true"></span>
+    <span class="landing-loading__label">Loading your workspace…</span>
+  </div>
 } @else if (account) {
   <app-workspace [user]="account" />
 } @else {

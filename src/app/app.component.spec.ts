@@ -26,14 +26,14 @@ describe('AppComponent shell', () => {
     updatedAt: new Date(0),
   };
 
-  let currentUser: ReplaySubject<User | null>;
+  let currentUser: ReplaySubject<User | null | undefined>;
   let logout: jasmine.Spy<() => Promise<void>>;
   let originalPreference: string | null;
   let originalTheme: string | null;
   let originalColorScheme: string;
 
   beforeEach(() => {
-    currentUser = new ReplaySubject<User | null>(1);
+    currentUser = new ReplaySubject<User | null | undefined>(1);
     logout = jasmine.createSpy('logout').and.callFake(async () => currentUser.next(null));
     const root = document.documentElement;
     originalPreference = localStorage.getItem('app-theme');
@@ -49,7 +49,13 @@ describe('AppComponent shell', () => {
           { path: 'file-bug', component: TestPage, canActivate: [authGuard] },
           { path: 'settings', component: TestPage, canActivate: [authGuard] },
         ]),
-        { provide: UserService, useValue: { getCurrentUser: () => currentUser.asObservable() } },
+        {
+          provide: UserService,
+          useValue: {
+            getCurrentUser: () => currentUser.asObservable(),
+            getCurrentUserState: () => currentUser.asObservable(),
+          },
+        },
         { provide: AuthService, useValue: { logout } },
         {
           provide: FirebaseDiagnosticService,
@@ -112,6 +118,26 @@ describe('AppComponent shell', () => {
 
     expect(host.querySelector('[role="status"]')).toBeNull();
     expect(host.querySelector('#guest-welcome-heading')?.textContent).toBe('Welcome to BugTracker');
+  }));
+
+  it('hides the guest landing while a signed-in profile is loading', fakeAsync(() => {
+    const fixture = mountPendingHome();
+    const host: HTMLElement = fixture.nativeElement;
+
+    currentUser.next(null);
+    fixture.detectChanges();
+    expect(host.querySelector('#guest-welcome-heading')).toBeTruthy();
+
+    currentUser.next(undefined);
+    fixture.detectChanges();
+    expect(host.querySelector('#guest-welcome-heading')).toBeNull();
+    expect(host.querySelector('.landing-loading')?.textContent).toContain('Loading your workspace');
+    expect(host.querySelector('.landing-loading__spinner')).toBeTruthy();
+
+    currentUser.next(account);
+    fixture.detectChanges();
+    expect(host.querySelector('#guest-welcome-heading')).toBeNull();
+    expect(host.querySelector('h1')?.textContent).toContain('Welcome back, Alex Morgan');
   }));
 
   it('shows the offline fallback if the initial account lookup fails', fakeAsync(() => {

@@ -1,7 +1,7 @@
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { from, Observable, of, Subject } from 'rxjs';
-import { switchMap, map, shareReplay, startWith, tap } from 'rxjs/operators';
+import { concat, from, Observable, of, Subject } from 'rxjs';
+import { filter, switchMap, map, shareReplay, startWith, tap } from 'rxjs/operators';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, DocumentReference, collection, getDocs } from 'firebase/firestore';
 
@@ -13,10 +13,10 @@ import { UserRole } from '../models/user-role.enum';
 export class UserService {
     private readonly firebase = inject(FirebaseInitService);
     private readonly platformId = inject(PLATFORM_ID);
-    private currentUserShared$: Observable<AppUser | null> | null = null;
+    private currentUserShared$: Observable<AppUser | null | undefined> | null = null;
     private readonly currentUserRefresh = new Subject<void>();
 
-    getCurrentUser(): Observable<AppUser | null> {
+    getCurrentUserState(): Observable<AppUser | null | undefined> {
         if (!isPlatformBrowser(this.platformId)) return of(null);
         if (!this.currentUserShared$) {
             this.currentUserShared$ = new Observable<FirebaseUser | null>(subscriber => {
@@ -26,37 +26,47 @@ export class UserService {
                     if (!authUser) return of(null);
                     return this.currentUserRefresh.pipe(
                         startWith(undefined),
-                        switchMap(() => this.getUserDocument(authUser.uid)),
-                        switchMap((userDoc: AppUser | null) => {
-                            if (userDoc) return of(userDoc);
-                            const now = new Date();
-                            const newUser: AppUser = {
-                                id: authUser.uid,
-                                email: authUser.email ?? '',
-                                displayName: authUser.displayName ?? '',
-                                role: UserRole.REPORTER,
-                                isActive: true,
-                                createdAt: now,
-                                updatedAt: now
-                            };
+                        switchMap(() => concat(
+                            of(undefined),
+                            this.getUserDocument(authUser.uid).pipe(
+                                switchMap((userDoc: AppUser | null) => {
+                                    if (userDoc) return of(userDoc);
+                                    const now = new Date();
+                                    const newUser: AppUser = {
+                                        id: authUser.uid,
+                                        email: authUser.email ?? '',
+                                        displayName: authUser.displayName ?? '',
+                                        role: UserRole.REPORTER,
+                                        isActive: true,
+                                        createdAt: now,
+                                        updatedAt: now
+                                    };
 
-                            if (authUser.photoURL) {
-                                newUser.photoURL = authUser.photoURL;
-                            }
-                            return this.createUserDocument(newUser).pipe(
-                                switchMap(() => this.getUserDocument(authUser.uid))
-                            );
-                        }),
-                        map(user => user ? { ...user, email: authUser.email ?? user.email } : null)
+                                    if (authUser.photoURL) {
+                                        newUser.photoURL = authUser.photoURL;
+                                    }
+                                    return this.createUserDocument(newUser).pipe(
+                                        switchMap(() => this.getUserDocument(authUser.uid))
+                                    );
+                                }),
+                                map(user => user ? { ...user, email: authUser.email ?? user.email } : null)
+                            )
+                        ))
                     );
                 }),
-                map((userDoc: AppUser | null) =>
-                  userDoc ? this.mapToAppUser(userDoc) : null
+                map((userDoc: AppUser | null | undefined) =>
+                  userDoc === undefined ? undefined : userDoc ? this.mapToAppUser(userDoc) : null
                 ),
                 shareReplay({ bufferSize: 1, refCount: false })
             );
         }
         return this.currentUserShared$;
+    }
+
+    getCurrentUser(): Observable<AppUser | null> {
+        return this.getCurrentUserState().pipe(
+            filter((user): user is AppUser | null => user !== undefined)
+        );
     }
 
     getUserDocument(uid: string): Observable<AppUser | null> {
