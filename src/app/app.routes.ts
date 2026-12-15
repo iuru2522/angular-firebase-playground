@@ -66,19 +66,22 @@ export const routes: Routes = [
   { path: 'settings', component: Settings, canActivate: [authGuard], canDeactivate: [(component: Settings) => component.canLeave()] },
   {
     path: 'test-cases',
-    component: TestCasesComponent
+    component: TestCasesComponent,
+    canActivate: [authGuard]
   },
   {
     path: 'test-cases-form',
     component: TestCaseFormComponent,
+    canActivate: [authGuard],
     canDeactivate: [(form: TestCaseFormComponent) => form.canLeave()]
   },
   {
     path: 'test-cases-form/:id',
     component: TestCaseFormComponent,
+    canActivate: [authGuard],
     canDeactivate: [(form: TestCaseFormComponent) => form.canLeave()]
   },
-  { path: 'test-cases/:id', component: TestCaseDetailsComponent },
+  { path: 'test-cases/:id', component: TestCaseDetailsComponent, canActivate: [authGuard] },
   {
     path: 'require-auth',
     component: RequireAuthComponent,

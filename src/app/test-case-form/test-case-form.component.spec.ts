@@ -1,10 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { MatSelectHarness } from '@angular/material/select/testing';
-import { provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { firstValueFrom, of } from 'rxjs';
 import { routes } from '../app.routes';
+import { UserRole } from '../models';
 import { TestCaseService } from '../services/test-case.service';
+import { UserService } from '../services/user.service';
 
 import { TestCaseFormComponent } from './test-case-form.component';
 
@@ -17,6 +22,7 @@ describe('TestCaseFormComponent', () => {
       imports: [TestCaseFormComponent],
       providers: [
         provideRouter(routes.filter((route) => route.path?.startsWith('test-cases'))),
+        { provide: UserService, useValue: { getCurrentUser: () => of({ isActive: true, role: UserRole.QA_TESTER }) } },
       ],
     })
     .compileComponents();
@@ -29,6 +35,35 @@ describe('TestCaseFormComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  for (const url of ['/test-cases-form', '/test-cases-form/TC-001']) {
+    it(`prompts before leaving the dirty form at ${url}`, async () => {
+      TestBed.inject(TestCaseService).addTestCase({ id: 'TC-001', title: 'Existing test', status: 'Ready' });
+      const harness = await RouterTestingHarness.create(url);
+      const field = harness.routeNativeElement!.querySelector<HTMLInputElement>('#title')!;
+      field.value = 'Unsaved title';
+      field.dispatchEvent(new Event('input'));
+
+      const router = TestBed.inject(Router);
+      const dialogs = TestBed.inject(MatDialog);
+      const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+      const leave = async (decision: string) => {
+        const opened = firstValueFrom(dialogs.afterOpened);
+        const leaving = router.navigateByUrl('/test-cases');
+        await opened;
+        harness.detectChanges();
+        expect(overlay.querySelector('h2')?.textContent).toContain('Discard changes?');
+        Array.from(overlay.querySelectorAll('button')).find((button) => button.textContent.trim() === decision)!.click();
+        return leaving;
+      };
+
+      expect(await leave('Keep editing')).toBeFalse();
+      expect(router.url).toBe(url);
+      expect(field.value).toBe('Unsaved title');
+      expect(await leave('Discard changes')).toBeTrue();
+      expect(router.url).toBe('/test-cases');
+    });
+  }
 
   it('rejects a duplicate without losing the form, then creates and edits the new record', async () => {
     const service = TestBed.inject(TestCaseService);

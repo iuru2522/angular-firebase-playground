@@ -68,4 +68,21 @@ pnpm test
 | `/signin`, `/register`, `/forgot-password` | Everyone |
 | `/file-bug`, `/bug-list`, `/bug-details/:id`, `/bug-edit/:id`, `/settings` | Signed-in users |
 | `/admin/users`, `/admin/users-table` | Admins |
-| `/test-cases`, `/test-cases-form` | Everyone (no auth guard yet) |
+| `/test-cases`, `/test-cases-form`, `/test-cases/:id`, `/test-cases-form/:id` | Active signed-in users |
+
+## Firestore Security Rules
+
+Run the local rules tests from the repository root with the Firebase CLI, Java 21+, and Node.js 24.15+ (24.x) or 26+.
+
+```bash
+firebase emulators:exec --only firestore --project demo-angular-firebase-playground "pnpm run test:firestore-rules"
+```
+
+For releases, review the active rules for the default database in `test-ang-auth`, then deploy from the reviewed commit using an account with rules deployment access.
+
+```bash
+firebase login
+firebase deploy --only firestore:rules --project test-ang-auth
+```
+
+After deployment, compare the published rules in Firebase Console with [firestore.rules](firestore.rules).
