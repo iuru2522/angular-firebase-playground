@@ -26,12 +26,15 @@ export class FirebaseDiagnosticService {
 
   async checkFirestoreRules(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
+    await this.firebase.auth.authStateReady();
+    const uid = this.firebase.auth.currentUser?.uid;
+    if (!uid) return;
     try {
-      const testDoc = doc(this.firebase.firestore, 'users', 'test-user');
+      const testDoc = doc(this.firebase.firestore, 'users', uid);
       await getDoc(testDoc);
-      console.log('✅ Firestore security rules allow read access');
+      console.log('Firestore security rules allow read access');
     } catch (error) {
-      console.error('❌ Firestore security rules block read access:', error);
+      console.error('Firestore security rules block read access:', error);
     }
   }
-} 
+}

@@ -4,7 +4,10 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { routes } from '../app.routes';
+import { of } from 'rxjs';
+import { UserRole } from '../models';
 import { TestCaseService } from '../services/test-case.service';
+import { UserService } from '../services/user.service';
 
 import { TestCasesComponent } from './test-cases.component';
 
@@ -15,7 +18,11 @@ describe('TestCasesComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TestCasesComponent],
-      providers: [provideRouter(routes.filter((route) => route.path?.startsWith('test-cases'))), provideNoopAnimations()],
+      providers: [
+        provideRouter(routes.filter((route) => route.path?.startsWith('test-cases'))),
+        provideNoopAnimations(),
+        { provide: UserService, useValue: { getCurrentUser: () => of({ isActive: true, role: UserRole.QA_TESTER }) } },
+      ],
     })
     .compileComponents();
 

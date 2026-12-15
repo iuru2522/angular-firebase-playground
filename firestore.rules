@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSelf(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function currentProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return request.auth != null && currentProfile().isActive == true;
+    }
+
+    function isAdmin() {
+      return isActiveUser() && currentProfile().role == 'admin';
+    }
+
+    function validProfileFields() {
+      let profile = request.resource.data;
+      return profile.email is string
+        && profile.displayName is string
+        && profile.get('photoURL', '') is string
+        && profile.get('timeZone', '') is string
+        && profile.get('language', '') is string
+        && profile.updatedAt is timestamp;
+    }
+
+    match /users/{uid} {
+      // An inactive account can still load its own profile for the deactivation screen.
+      allow get: if isSelf(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly([
+          'id', 'email', 'displayName', 'photoURL', 'role', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == uid
+        && request.resource.data.role == 'reporter'
+        && request.resource.data.isActive == true
+        && request.resource.data.createdAt is timestamp
+        && validProfileFields();
+      allow update: if isSelf(uid)
+        && resource.data.isActive == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'email', 'timeZone', 'language', 'updatedAt'
+        ])
+        && validProfileFields();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'role', 'isActive', 'updatedAt'
+        ])
+        && request.resource.data.role in ['admin', 'project_manager', 'developer', 'qa_tester', 'reporter']
+        && request.resource.data.isActive is bool
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    function validBugFields() {
+      let bug = request.resource.data;
+      return bug.title is string
+        && bug.description is string
+        && bug.severity in ['critical', 'high', 'medium', 'low']
+        && bug.updatedAt is timestamp;
+    }
+
+    match /bugs/{id} {
+      // The current bug list and edit screens share reports across all active users.
+      allow get, list: if isActiveUser();
+      allow create: if isActiveUser()
+        && request.resource.data.keys().hasOnly([
+          'title', 'description', 'severity', 'status', 'reporter', 'reportEmail', 'createdAt', 'updatedAt'
+        ])
+        && validBugFields()
+        && request.resource.data.status == 'open'
+        && request.resource.data.reporter is string
+        && request.resource.data.reportEmail == request.auth.token.get('email', '')
+        && request.resource.data.createdAt is timestamp;
+      allow update: if isActiveUser()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'description', 'severity', 'updatedAt'
+        ])
+        && validBugFields();
+    }
+
+    // Test Cases stay in memory until the ownership model in #117 is implemented.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
