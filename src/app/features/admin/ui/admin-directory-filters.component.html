@@ -1,0 +1,13 @@
+<div class="admin-filters">
+  <label for="user-search">Search users</label>
+  <input id="user-search" type="search" placeholder="Search by name or email" [value]="search()"
+    (input)="onSearchInput($event)" />
+  <div class="admin-actions" role="group" aria-label="Filter users by account status">
+    @for (filter of filters(); track filter) {
+      <button mat-stroked-button type="button" [class.filter-selected]="status() === filter"
+        [attr.aria-pressed]="status() === filter" (click)="statusChange.emit(filter)">
+        {{ filter === 'all' ? 'All users' : filter === 'active' ? 'Active' : 'Inactive' }}
+      </button>
+    }
+  </div>
+</div>

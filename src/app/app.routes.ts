@@ -1,24 +1,23 @@
 import { Routes } from '@angular/router';
-import { LandingComponent } from './landing/landing.component';
-import { SigninComponent } from './signin/signin.component';
-import { AdminUsersComponent } from './admin/admin-users/admin-users.component';
-import { UnauthorizedComponent } from './unauthorized/unauthorized.component';
-import { RequireAuthComponent } from './require-auth/require-auth.component';
-import { OfflineFallbackComponent } from './offline-fallback/offline-fallback.component';
-import { FileBugComponent } from './file-bug/file-bug.component';
-import { BugListComponent } from './bug-list/bug-list.component';
-import { BugDetailsComponent } from './bug-details/bug-details.component';
-import { authGuard, guestOnlyGuard } from './auth.guard';
-import { RoleGuard } from './guards/role.guard';
-import { UserRole } from './models';
-import { AdminUsersTableComponent } from './admin/admin-users-table/admin-users-table.component';
-import { TestCasesComponent } from './test-cases/test-cases.component';
-import { TestCaseFormComponent } from './test-case-form/test-case-form.component';
-import { TestCaseDetailsComponent } from './test-cases/test-case-details.component';
-import { Settings } from './settings/settings';
-import { RegisterComponent } from './register/register.component';
-import { ForgotPasswordComponent } from './forgot-password/forgot-password.component';
-import { AccountDeactivatedComponent } from './account-deactivated/account-deactivated.component';
+import { LandingComponent } from '@app/features/workspace/pages/landing/landing.component';
+import { SigninComponent } from '@app/core/auth/pages/signin/signin.component';
+import { UnauthorizedComponent } from '@app/core/auth/pages/unauthorized/unauthorized.component';
+import { RequireAuthComponent } from '@app/core/auth/pages/require-auth/require-auth.component';
+import { OfflineFallbackComponent } from '@app/core/runtime/offline-fallback/offline-fallback.component';
+import { FileBugComponent } from '@app/features/bugs/pages/file-bug/file-bug.component';
+import { BugListComponent } from '@app/features/bugs/pages/bug-list/bug-list.component';
+import { BugDetailsComponent } from '@app/features/bugs/pages/bug-details/bug-details.component';
+import { authGuard, guestOnlyGuard } from '@app/core/auth/auth.guard';
+import { RoleGuard } from '@app/core/auth/guards/role.guard';
+import { UserRole } from '@app/core/auth/models/user-role.enum';
+import { AdminUsersTableComponent } from '@app/features/admin/pages/users/admin-users-table.component';
+import { TestCasesComponent } from '@app/features/test-cases/pages/test-cases/test-cases.component';
+import { TestCaseFormComponent } from '@app/features/test-cases/pages/test-case-form/test-case-form.component';
+import { TestCaseDetailsComponent } from '@app/features/test-cases/pages/test-cases/test-case-details.component';
+import { Settings } from '@app/features/settings/pages/settings/settings';
+import { RegisterComponent } from '@app/core/auth/pages/register/register.component';
+import { ForgotPasswordComponent } from '@app/core/auth/pages/forgot-password/forgot-password.component';
+import { AccountDeactivatedComponent } from '@app/core/auth/pages/account-deactivated/account-deactivated.component';
 
 
 export const routes: Routes = [
@@ -53,15 +52,14 @@ export const routes: Routes = [
   },
   {
     path: 'admin/users',
-    component: AdminUsersComponent,
+    component: AdminUsersTableComponent,
     canActivate: [authGuard, RoleGuard],
     data: { roles: [UserRole.ADMIN] }
   },
   {
     path: 'admin/users-table',
-    component: AdminUsersTableComponent,
-    canActivate: [authGuard, RoleGuard],
-    data: { roles: [UserRole.ADMIN] }
+    redirectTo: '/admin/users',
+    pathMatch: 'full'
   },
   { path: 'settings', component: Settings, canActivate: [authGuard], canDeactivate: [(component: Settings) => component.canLeave()] },
   {

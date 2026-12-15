@@ -3,14 +3,14 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { provideRouter, Router } from '@angular/router';
 import { ReplaySubject } from 'rxjs';
 import { AppComponent } from './app.component';
-import { authGuard } from './auth.guard';
-import { LandingComponent } from './landing/landing.component';
-import { User } from './models/user.interface';
-import { UserRole } from './models/user-role.enum';
-import { AuthService } from './services/auth.service';
-import { FirebaseDiagnosticService } from './services/firebase-diagnostic.service';
-import { ThemeService } from './services/theme.service';
-import { UserService } from './services/user.service';
+import { authGuard } from '@app/core/auth/auth.guard';
+import { LandingComponent } from './features/workspace/pages/landing/landing.component';
+import { User } from '@app/core/auth/models/user.interface';
+import { UserRole } from '@app/core/auth/models/user-role.enum';
+import { AuthService } from '@app/core/auth/auth.service';
+import { FirebaseDiagnosticService } from '@app/core/firebase/firebase-diagnostic.service';
+import { ThemeService } from '@app/features/settings/state/theme.service';
+import { UserService } from '@app/core/auth/state/user.service';
 
 @Component({ template: '' })
 class TestPage {}

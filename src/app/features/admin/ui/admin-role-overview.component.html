@@ -1,0 +1,8 @@
+<section class="admin-panel management-roles" aria-labelledby="role-overview-title">
+  <h2 id="role-overview-title">Role overview</h2>
+  <dl>
+    @for (role of roles(); track role) {
+      <div><dt>{{ labels()[role] }}</dt><dd>{{ descriptions()[role] }}</dd></div>
+    }
+  </dl>
+</section>

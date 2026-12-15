@@ -2,12 +2,12 @@ import { Component, OnInit, OnDestroy, inject, signal, computed, PLATFORM_ID } f
 import { isPlatformBrowser } from '@angular/common';
 import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { AuthService } from './services/auth.service';
-import { FirebaseDiagnosticService } from './services/firebase-diagnostic.service';
-import { ThemeService } from './services/theme.service';
-import { OfflineFallbackComponent } from './offline-fallback/offline-fallback.component';
-import { User as AppUser } from './models/user.interface';
-import { UserService } from './services/user.service';
+import { AuthService } from '@app/core/auth/auth.service';
+import { UserService } from '@app/core/auth/state/user.service';
+import { FirebaseDiagnosticService } from '@app/core/firebase/firebase-diagnostic.service';
+import { OfflineFallbackComponent } from '@app/core/runtime/offline-fallback/offline-fallback.component';
+import { User as AppUser } from '@app/core/auth/models/user.interface';
+import { ThemeService } from '@app/features/settings/state/theme.service';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
