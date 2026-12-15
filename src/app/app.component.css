@@ -107,13 +107,16 @@
 }
 
 .main-toolbar .theme-toggle {
+  display: grid;
+  place-items: center;
   inline-size: 48px;
   block-size: 48px;
+  padding: 0;
 }
 
 .main-toolbar .account-trigger {
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: 48px;
+  block-size: 48px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -122,13 +125,14 @@
 .account-trigger__initials {
   display: grid;
   place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: 48px;
+  block-size: 48px;
   margin: auto;
   border-radius: 50%;
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
   font: var(--mat-sys-label-large);
+  line-height: 1;
 }
 
 .account-menu__content {

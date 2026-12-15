@@ -117,7 +117,7 @@ export class AppComponent implements OnInit, OnDestroy {
       this.showOfflineFallback.set(true);
     }, 15000);
 
-    this.authSubscription = this.userService.getCurrentUser().subscribe({
+    this.authSubscription = this.userService.getCurrentUserState().subscribe({
       next: (user) => {
         clearTimeout(timeoutId);
         this.user.set(user);

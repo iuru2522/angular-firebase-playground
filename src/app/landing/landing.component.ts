@@ -14,7 +14,7 @@ import { WorkspaceComponent } from '../workspace/workspace.component';
   imports: [MatButtonModule, RouterLink, WorkspaceComponent],
 })
 export class LandingComponent {
-  protected readonly user = toSignal(inject(UserService).getCurrentUser().pipe(
+  protected readonly user = toSignal(inject(UserService).getCurrentUserState().pipe(
     // The app shell handles authentication errors through its offline fallback.
     catchError(() => EMPTY),
   ));
