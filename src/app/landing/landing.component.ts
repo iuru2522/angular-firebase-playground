@@ -2,6 +2,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY } from 'rxjs';
 import { UserService } from '../services/user.service';
 import { WorkspaceComponent } from '../workspace/workspace.component';
 
@@ -13,5 +14,8 @@ import { WorkspaceComponent } from '../workspace/workspace.component';
   imports: [MatButtonModule, RouterLink, WorkspaceComponent],
 })
 export class LandingComponent {
-  readonly user = toSignal(inject(UserService).getCurrentUser(), { initialValue: null });
+  protected readonly user = toSignal(inject(UserService).getCurrentUser().pipe(
+    // The app shell handles authentication errors through its offline fallback.
+    catchError(() => EMPTY),
+  ));
 }

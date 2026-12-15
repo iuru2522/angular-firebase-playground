@@ -19,7 +19,6 @@ Design reference: [design/LLM_CONTEXT.md](design/LLM_CONTEXT.md) explains how to
 - **Angular Material** and **Angular CDK**
 - **TypeScript 6** and **RxJS**
 - **Firebase 13** — Authentication and Cloud Firestore (`users`, `bugs`)
-- **Angular SSR** with **Express**
 - **pnpm 10** via Corepack, **Node.js 22.22.3** (see `.nvmrc`)
 - **Karma** and **Jasmine** for unit tests
 
@@ -48,11 +47,7 @@ Open `http://localhost:4200/`. The app reloads when you change source files.
 pnpm build
 ```
 
-Output goes to `dist/angular-firebase-playground`. To run the SSR server:
-
-```bash
-pnpm run serve:ssr:angular-firebase-playground
-```
+Vercel runs `pnpm build` and serves the static files from `dist/angular-firebase-playground/browser`. [vercel.json](vercel.json) falls back to `index.html` for client routes such as `/settings` and `/bug-details/:id`.
 
 ## Tests
 

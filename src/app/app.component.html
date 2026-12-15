@@ -78,7 +78,7 @@
             </button>
           </div>
         </mat-menu>
-      } @else if (!isLoading()) {
+      } @else if (!isLoading() && (user() === null || showOfflineFallback())) {
         <a mat-button routerLink="/signin">Sign In</a>
         <a mat-flat-button routerLink="/register">Sign Up</a>
       }

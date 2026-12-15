@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { ReplaySubject } from 'rxjs';
 import { AppComponent } from './app.component';
 import { authGuard } from './auth.guard';
+import { LandingComponent } from './landing/landing.component';
 import { User } from './models/user.interface';
 import { UserRole } from './models/user-role.enum';
 import { AuthService } from './services/auth.service';
@@ -25,14 +26,14 @@ describe('AppComponent shell', () => {
     updatedAt: new Date(0),
   };
 
-  let currentUser: BehaviorSubject<User | null>;
+  let currentUser: ReplaySubject<User | null>;
   let logout: jasmine.Spy<() => Promise<void>>;
   let originalPreference: string | null;
   let originalTheme: string | null;
   let originalColorScheme: string;
 
   beforeEach(() => {
-    currentUser = new BehaviorSubject<User | null>(null);
+    currentUser = new ReplaySubject<User | null>(1);
     logout = jasmine.createSpy('logout').and.callFake(async () => currentUser.next(null));
     const root = document.documentElement;
     originalPreference = localStorage.getItem('app-theme');
@@ -44,7 +45,7 @@ describe('AppComponent shell', () => {
       imports: [AppComponent],
       providers: [
         provideRouter([
-          { path: '', component: TestPage },
+          { path: '', component: LandingComponent },
           { path: 'file-bug', component: TestPage, canActivate: [authGuard] },
           { path: 'settings', component: TestPage, canActivate: [authGuard] },
         ]),
@@ -75,6 +76,55 @@ describe('AppComponent shell', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  function mountPendingHome(): ComponentFixture<AppComponent> {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    void TestBed.inject(Router).navigateByUrl('/');
+    tick(3000);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('keeps guest content hidden while restoring an active account on Home', fakeAsync(() => {
+    const fixture = mountPendingHome();
+    const host: HTMLElement = fixture.nativeElement;
+
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('Loading your workspace');
+    expect(host.querySelector('#guest-welcome-heading')).toBeNull();
+    expect(host.querySelector('a[href="/signin"]')).toBeNull();
+
+    currentUser.next(account);
+    fixture.detectChanges();
+
+    expect(host.querySelector('[role="status"]')).toBeNull();
+    expect(host.querySelector('#guest-welcome-heading')).toBeNull();
+    expect(host.querySelector('h1')?.textContent).toContain('Welcome back, Alex Morgan');
+  }));
+
+  it('shows the guest landing after Firebase confirms a signed-out session', fakeAsync(() => {
+    const fixture = mountPendingHome();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('#guest-welcome-heading')).toBeNull();
+
+    currentUser.next(null);
+    fixture.detectChanges();
+
+    expect(host.querySelector('[role="status"]')).toBeNull();
+    expect(host.querySelector('#guest-welcome-heading')?.textContent).toBe('Welcome to BugTracker');
+  }));
+
+  it('shows the offline fallback if the initial account lookup fails', fakeAsync(() => {
+    const fixture = mountPendingHome();
+    const host: HTMLElement = fixture.nativeElement;
+
+    currentUser.error(new Error('Account lookup failed'));
+    fixture.detectChanges();
+
+    expect(host.querySelector('app-offline-fallback')).toBeTruthy();
+    expect(host.querySelector('.app-error')?.textContent).toContain('Account lookup failed');
+    expect(host.querySelector('.landing-loading')).toBeNull();
+  }));
 
   it('shows guest access links and persists a theme selected from the toolbar', fakeAsync(() => {
     const fixture = render();
