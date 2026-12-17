@@ -1,8 +1,8 @@
 import { Component, OnInit, OnDestroy, inject, signal, computed, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Subscription } from 'rxjs';
-import { AuthService } from '@app/core/auth/auth.service';
+import { firstValueFrom, Subscription } from 'rxjs';
+import { AuthService, SIGN_OUT_NAVIGATION } from '@app/core/auth/auth.service';
 import { UserService } from '@app/core/auth/state/user.service';
 import { FirebaseDiagnosticService } from '@app/core/firebase/firebase-diagnostic.service';
 import { OfflineFallbackComponent } from '@app/core/runtime/offline-fallback/offline-fallback.component';
@@ -85,9 +85,9 @@ export class AppComponent implements OnInit, OnDestroy {
     try {
       this.isLoading.set(true);
       this.error.set(null);
-      await this.authService.logout();
+      await firstValueFrom(this.authService.logout());
       this.user.set(null);
-      await this.router.navigate(['/']);
+      await this.router.navigate(['/'], { info: SIGN_OUT_NAVIGATION, replaceUrl: true });
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : 'Failed to logout');
     } finally {

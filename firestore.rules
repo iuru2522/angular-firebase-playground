@@ -82,7 +82,91 @@ service cloud.firestore {
         && validBugFields();
     }
 
-    // Test Cases stay in memory until the ownership model in #117 is implemented.
+    function canUseTestCases() {
+      return isActiveUser() && currentProfile().role in ['qa_tester', 'admin'];
+    }
+
+    function validTestCaseId(id) {
+      return id.size() <= 100 && id.matches('TC-[0-9]+');
+    }
+
+    function canManageTestCase(data) {
+      return data.createdBy == request.auth.uid || isAdmin();
+    }
+
+    function canReadTestCase(data) {
+      return data.isArchived == false || canManageTestCase(data);
+    }
+
+    function validTestCaseText(text, minimumLength) {
+      return text is string && text.size() >= minimumLength
+        // Match JavaScript's whitespace class, including Unicode separators and BOM.
+        && !text.matches('[[:space:]\\p{Z}\\x{FEFF}]*');
+    }
+
+    function validTestCaseContent(data) {
+      return validTestCaseText(data.title, 3)
+        && validTestCaseText(data.description, 10)
+        && data.testType in ['unit', 'integration', 'system', 'acceptance', 'regression', 'smoke']
+        && data.priority in ['low', 'medium', 'high', 'critical']
+        && data.status in ['Draft', 'Ready', 'In Progress', 'Passed', 'Failed', 'Blocked', 'Skipped'];
+    }
+
+    function testCaseEditor(data) {
+      return data.updatedAt == request.time && data.updatedBy == request.auth.uid;
+    }
+
+    function createsTestCase(data) {
+      return data.keys().hasOnly([
+          'title', 'description', 'testType', 'priority', 'status',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'isArchived',
+          'archivedAt', 'archivedBy', 'restoredAt', 'restoredBy', 'purgeAt'
+        ])
+        && validTestCaseContent(data) && testCaseEditor(data)
+        && data.createdAt == request.time && data.createdBy == request.auth.uid
+        && data.isArchived == false && data.archivedAt == null && data.archivedBy == null
+        && data.restoredAt == null && data.restoredBy == null && data.purgeAt == null;
+    }
+
+    function updatesTestCase(before, after) {
+      let fields = after.diff(before).affectedKeys();
+      return before.isArchived == false && after.isArchived == false
+        && fields.hasOnly(['title', 'description', 'testType', 'priority', 'status', 'updatedAt', 'updatedBy'])
+        && validTestCaseContent(after);
+    }
+
+    function changesTestCaseArchive(before, after) {
+      let fields = after.diff(before).affectedKeys();
+      return canManageTestCase(before) && (
+        (before.isArchived == false && after.isArchived == true
+          && fields.hasOnly(['isArchived', 'archivedAt', 'archivedBy', 'updatedAt', 'updatedBy'])
+          && after.archivedAt == request.time && after.archivedBy == request.auth.uid)
+        || (before.isArchived == true && after.isArchived == false
+          && fields.hasOnly(['isArchived', 'restoredAt', 'restoredBy', 'purgeAt', 'updatedAt', 'updatedBy'])
+          && after.restoredAt == request.time && after.restoredBy == request.auth.uid && after.purgeAt == null)
+      );
+    }
+
+    match /testCases/{id} {
+      allow get: if canUseTestCases() && (resource == null || canReadTestCase(resource.data));
+      allow list: if canUseTestCases() && canReadTestCase(resource.data);
+      allow create: if canUseTestCases() && validTestCaseId(id) && createsTestCase(request.resource.data)
+        && !exists(/databases/$(database)/documents/testCaseIds/$(id))
+        && getAfter(/databases/$(database)/documents/testCaseIds/$(id)).data.reserved == true;
+      allow update: if canUseTestCases() && testCaseEditor(request.resource.data)
+        && (updatesTestCase(resource.data, request.resource.data)
+          || changesTestCaseArchive(resource.data, request.resource.data));
+    }
+
+    // A point lookup can detect collisions without granting access to archived case data.
+    match /testCaseIds/{id} {
+      allow get: if canUseTestCases();
+      allow create: if canUseTestCases() && validTestCaseId(id)
+        && request.resource.data.keys().hasOnly(['reserved']) && request.resource.data.reserved == true
+        && !exists(/databases/$(database)/documents/testCases/$(id))
+        && getAfter(/databases/$(database)/documents/testCases/$(id)).data.createdBy == request.auth.uid;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

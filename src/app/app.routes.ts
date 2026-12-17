@@ -20,6 +20,11 @@ import { ForgotPasswordComponent } from '@app/core/auth/pages/forgot-password/fo
 import { AccountDeactivatedComponent } from '@app/core/auth/pages/account-deactivated/account-deactivated.component';
 
 
+const testCaseAccess = {
+  canActivate: [RoleGuard],
+  data: { roles: [UserRole.QA_TESTER, UserRole.ADMIN] },
+};
+
 export const routes: Routes = [
   { path: '', component: LandingComponent },
   { path: 'signin', component: SigninComponent, canActivate: [guestOnlyGuard] },
@@ -53,7 +58,7 @@ export const routes: Routes = [
   {
     path: 'admin/users',
     component: AdminUsersTableComponent,
-    canActivate: [authGuard, RoleGuard],
+    canActivate: [RoleGuard],
     data: { roles: [UserRole.ADMIN] }
   },
   {
@@ -65,21 +70,27 @@ export const routes: Routes = [
   {
     path: 'test-cases',
     component: TestCasesComponent,
-    canActivate: [authGuard]
+    ...testCaseAccess,
+  },
+  {
+    path: 'test-cases/archive',
+    component: TestCasesComponent,
+    ...testCaseAccess,
+    data: { ...testCaseAccess.data, archived: true },
   },
   {
     path: 'test-cases-form',
     component: TestCaseFormComponent,
-    canActivate: [authGuard],
+    ...testCaseAccess,
     canDeactivate: [(form: TestCaseFormComponent) => form.canLeave()]
   },
   {
     path: 'test-cases-form/:id',
     component: TestCaseFormComponent,
-    canActivate: [authGuard],
+    ...testCaseAccess,
     canDeactivate: [(form: TestCaseFormComponent) => form.canLeave()]
   },
-  { path: 'test-cases/:id', component: TestCaseDetailsComponent, canActivate: [authGuard] },
+  { path: 'test-cases/:id', component: TestCaseDetailsComponent, ...testCaseAccess },
   {
     path: 'require-auth',
     component: RequireAuthComponent,

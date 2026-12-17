@@ -1,29 +1,48 @@
 <section class="test-page" aria-labelledby="test-list-title">
   <header class="test-header">
     <div>
-      <h1 id="test-list-title">Test Cases</h1>
-      <p>Test cases are available during the current app session.</p>
+      <h1 id="test-list-title">{{ archived ? 'Archived Test Cases' : 'Test Cases' }}</h1>
     </div>
-    @if (testCases().length) {
-      <a mat-flat-button routerLink="/test-cases-form">Add new test case</a>
-    }
+    <div class="test-actions">
+      @if (archived) {
+        <a mat-stroked-button routerLink="/test-cases">Active test cases</a>
+      } @else {
+        <a mat-stroked-button routerLink="/test-cases/archive">Archived test cases</a>
+        <a mat-flat-button routerLink="/test-cases-form">Add new test case</a>
+      }
+    </div>
   </header>
 
-  @if (feedback) {
-    <p class="test-feedback" role="status">{{ feedback }}</p>
+  @if (feedback(); as message) {
+    <p class="test-feedback" role="status">{{ message }}</p>
+  }
+  @if (actionError(); as message) {
+    <p class="test-feedback" role="alert">{{ message }}</p>
+    <button mat-stroked-button type="button" (click)="load()">Refresh list</button>
   }
 
-  @if (!testCases().length) {
+  @if (state() === 'loading') {
+    <p class="test-panel" role="status">Loading test cases…</p>
+  } @else if (state() === 'error') {
     <div class="test-panel">
-      <h2>No test cases yet</h2>
-      <p>Add a test case to document what to verify.</p>
-      <a mat-flat-button routerLink="/test-cases-form">Add new test case</a>
+      <h2 role="alert">Could not load test cases</h2>
+      <button mat-stroked-button type="button" (click)="load()">Try again</button>
+    </div>
+  } @else if (!testCases().length) {
+    <div class="test-panel">
+      <h2>{{ archived ? 'No archived test cases' : 'No test cases yet' }}</h2>
+      @if (!archived) {
+        <p>Add a test case to document what to verify.</p>
+      }
     </div>
   } @else {
     <table class="test-table" aria-label="Test cases">
       <thead>
         <tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Type</th>
-          <th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Actions</th></tr>
+          <th scope="col">Priority</th><th scope="col">Status</th>
+          <th scope="col">{{ archived ? 'Archived' : 'Created' }}</th>
+          @if (archived && viewer()?.role === adminRole) { <th scope="col">Creator UID</th> }
+          <th scope="col">Actions</th></tr>
       </thead>
       <tbody>
         @for (testCase of testCases(); track testCase.id) {
@@ -33,7 +52,8 @@
             <td>{{ (testCase.testType | titlecase) || 'Not set' }}</td>
             <td><span class="test-chip">{{ (testCase.priority | titlecase) || 'Not set' }}</span></td>
             <td><span class="test-chip">{{ testCase.status | titlecase }}</span></td>
-            <td>{{ (testCase.createdAt | date:'mediumDate') || 'Not set' }}</td>
+            <td>{{ ((archived ? testCase.archivedAt : testCase.createdAt) | date:'mediumDate') || 'Not set' }}</td>
+            @if (archived && viewer()?.role === adminRole) { <td>{{ testCase.createdBy ?? 'Former account' }}</td> }
             <td><ng-container [ngTemplateOutlet]="rowActions" [ngTemplateOutletContext]="{ $implicit: testCase }" /></td>
           </tr>
         }
@@ -51,7 +71,8 @@
             <span class="test-chip">Priority: {{ (testCase.priority | titlecase) || 'Not set' }}</span>
             <span class="test-chip">Status: {{ testCase.status | titlecase }}</span>
           </div>
-          <p>{{ (testCase.testType | titlecase) || 'Type not set' }} &middot; {{ (testCase.createdAt | date:'mediumDate') || 'Date not set' }}</p>
+          <p>{{ testCase.testType | titlecase }} &middot; {{ (archived ? testCase.archivedAt : testCase.createdAt) | date:'mediumDate' }}</p>
+          @if (archived && viewer()?.role === adminRole) { <p>Creator UID: {{ testCase.createdBy ?? 'Former account' }}</p> }
         </li>
       }
     </ul>
@@ -59,20 +80,29 @@
 </section>
 
 <ng-template #rowActions let-testCase>
-  <button mat-stroked-button type="button" [matMenuTriggerFor]="actions" [attr.aria-label]="'Actions for ' + testCase.title">
+  <button mat-stroked-button type="button" [matMenuTriggerFor]="actions" [disabled]="pending()" [attr.aria-label]="'Actions for ' + testCase.title">
     More
   </button>
   <mat-menu #actions="matMenu">
-    <a mat-menu-item [routerLink]="['/test-cases-form', testCase.id]">Edit test case</a>
-    <button mat-menu-item type="button" (click)="confirmDelete(deleteDialog, testCase)">Delete test case</button>
+    @if (!archived) {
+      <a mat-menu-item [routerLink]="['/test-cases-form', testCase.id]">Edit test case</a>
+    }
+    @if (canArchive(testCase)) {
+      <button mat-menu-item type="button" (click)="confirmArchive(archiveDialog, testCase)">
+        {{ archived ? 'Restore test case' : 'Archive test case' }}
+      </button>
+    }
   </mat-menu>
 </ng-template>
 
-<ng-template #deleteDialog let-testCase>
-  <h2 mat-dialog-title>Delete test case?</h2>
-  <mat-dialog-content>{{ testCase.id }} &middot; {{ testCase.title }} will be removed from this session.</mat-dialog-content>
+<ng-template #archiveDialog let-testCase>
+  <h2 mat-dialog-title>{{ archived ? 'Restore test case?' : 'Archive test case?' }}</h2>
+  <mat-dialog-content>
+    {{ testCase.id }} &middot; {{ testCase.title }}
+    {{ archived ? 'will return to the shared suite.' : 'will move to the archive.' }}
+  </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button mat-stroked-button type="button" [mat-dialog-close]="false">Cancel</button>
-    <button mat-flat-button type="button" [mat-dialog-close]="true">Delete</button>
+    <button mat-flat-button type="button" [mat-dialog-close]="true">{{ archived ? 'Restore' : 'Archive' }}</button>
   </mat-dialog-actions>
 </ng-template>

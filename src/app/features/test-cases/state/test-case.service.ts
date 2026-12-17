@@ -1,42 +1,46 @@
-import { Injectable, signal } from '@angular/core';
-import { TestCase } from '@app/features/test-cases/models/test-case.interface';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { UserRole } from '@app/core/auth/models/user-role.enum';
+import { User } from '@app/core/auth/models/user.interface';
+import { UserService } from '@app/core/auth/state/user.service';
+import { TestCaseRepository } from '@app/features/test-cases/data-access/test-case.repository';
+import { TestCase, TestCaseInput } from '@app/features/test-cases/models/test-case.interface';
 
-export class DuplicateTestCaseIdError extends Error {}
+export function canManageArchive(record: TestCase, viewer: User): boolean {
+  return viewer.role === UserRole.ADMIN || record.createdBy === viewer.id;
+}
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class TestCaseService {
-  private testCaseSignal = signal<TestCase[]>([]);
-  readonly testCases = this.testCaseSignal.asReadonly();
+  private readonly repository = inject(TestCaseRepository);
+  private readonly users = inject(UserService);
 
-  addTestCase(testCase: TestCase): void {
-    if (this.getTestCaseById(testCase.id)) {
-      throw new DuplicateTestCaseIdError();
+  private async viewer(): Promise<User> {
+    const user = await firstValueFrom(this.users.getCurrentUser());
+    if (!user?.isActive || (user.role !== UserRole.ADMIN && user.role !== UserRole.QA_TESTER)) {
+      throw new Error('Test case access requires an active QA or administrator account.');
     }
-    this.testCaseSignal.update(cases => [...cases, testCase]);
+    return user;
   }
 
-  updateTestCase(updatedTestCase: TestCase): void {
-    if (!this.getTestCaseById(updatedTestCase.id)) {
-      throw new Error('Test case not found.');
-    }
-    this.testCaseSignal.update(cases => 
-      cases.map(tc => tc.id === updatedTestCase.id ? updatedTestCase : tc)
-    );
+  async list(archived: boolean): Promise<{ records: TestCase[]; viewer: User }> {
+    const viewer = await this.viewer();
+    return { records: await this.repository.list(archived, viewer), viewer };
   }
 
-  deleteTestCase(testCaseId: string) {
-    this.testCaseSignal.update(cases => 
-      cases.filter(tc => tc.id !== testCaseId)
-    );
+  getById(id: string): Promise<TestCase | null> {
+    return this.repository.getById(id);
   }
 
-  getTestCaseById(testCaseId: string): TestCase | undefined {
-    return this.testCaseSignal().find(tc => tc.id === testCaseId);
+  async create(id: string, input: TestCaseInput): Promise<void> {
+    await this.repository.create(id, input, (await this.viewer()).id);
   }
 
-  getAllTestCases() {
-    return this.testCaseSignal();
+  async update(id: string, input: TestCaseInput, expectedUpdatedAt: TestCase['updatedAt']): Promise<void> {
+    await this.repository.update(id, input, expectedUpdatedAt, (await this.viewer()).id);
+  }
+
+  async setArchived(id: string, archived: boolean): Promise<void> {
+    await this.repository.setArchived(id, archived, (await this.viewer()).id);
   }
 }

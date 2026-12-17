@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { ReplaySubject } from 'rxjs';
+import { defer, map, Observable, of, ReplaySubject, Subject } from 'rxjs';
 import { AppComponent } from './app.component';
+import { routes } from './app.routes';
 import { authGuard } from '@app/core/auth/auth.guard';
 import { LandingComponent } from './features/workspace/pages/landing/landing.component';
 import { User } from '@app/core/auth/models/user.interface';
@@ -11,6 +12,8 @@ import { AuthService } from '@app/core/auth/auth.service';
 import { FirebaseDiagnosticService } from '@app/core/firebase/firebase-diagnostic.service';
 import { ThemeService } from '@app/features/settings/state/theme.service';
 import { UserService } from '@app/core/auth/state/user.service';
+import { TestCaseRepository } from '@app/features/test-cases/data-access/test-case.repository';
+import { stubTestCaseRepository, testCaseFixture } from '@app/features/test-cases/testing/test-case-stub';
 
 @Component({ template: '' })
 class TestPage {}
@@ -27,14 +30,19 @@ describe('AppComponent shell', () => {
   };
 
   let currentUser: ReplaySubject<User | null | undefined>;
-  let logout: jasmine.Spy<() => Promise<void>>;
+  let logout: jasmine.Spy<() => Observable<void>>;
+  let testCases: ReturnType<typeof stubTestCaseRepository>;
   let originalPreference: string | null;
   let originalTheme: string | null;
   let originalColorScheme: string;
 
   beforeEach(() => {
     currentUser = new ReplaySubject<User | null | undefined>(1);
-    logout = jasmine.createSpy('logout').and.callFake(async () => currentUser.next(null));
+    logout = jasmine.createSpy('logout').and.callFake(() => defer(() => {
+      currentUser.next(null);
+      return of(undefined);
+    }));
+    testCases = stubTestCaseRepository();
     const root = document.documentElement;
     originalPreference = localStorage.getItem('app-theme');
     originalTheme = root.getAttribute('data-theme');
@@ -48,15 +56,18 @@ describe('AppComponent shell', () => {
           { path: '', component: LandingComponent },
           { path: 'file-bug', component: TestPage, canActivate: [authGuard] },
           { path: 'settings', component: TestPage, canActivate: [authGuard] },
+          ...routes.filter(({ path }) => path === 'test-cases-form/:id'),
         ]),
         {
           provide: UserService,
           useValue: {
             getCurrentUser: () => currentUser.asObservable(),
             getCurrentUserState: () => currentUser.asObservable(),
+            hasAnyRole: (roles: UserRole[]) => currentUser.pipe(map((user) => !!user && roles.includes(user.role))),
           },
         },
         { provide: AuthService, useValue: { logout } },
+        { provide: TestCaseRepository, useValue: testCases.repository },
         {
           provide: FirebaseDiagnosticService,
           useValue: { diagnoseFirebase: async () => {}, checkFirestoreRules: async () => {} },
@@ -245,6 +256,63 @@ describe('AppComponent shell', () => {
 
     void router.navigateByUrl('/settings');
     tick();
+    expect(router.url).toBe('/');
+  }));
+
+  function openDirtyTestCase() {
+    testCases.records.set('TC-001', testCaseFixture('TC-001', 'Saved test case'));
+    const fixture = render({ ...account, role: UserRole.QA_TESTER });
+    const router = TestBed.inject(Router);
+    const host: HTMLElement = fixture.nativeElement;
+    void router.navigateByUrl('/test-cases-form/TC-001');
+    tick();
+    fixture.detectChanges();
+    const title = host.querySelector<HTMLInputElement>('#title')!;
+    title.value = 'Private draft';
+    title.dispatchEvent(new Event('input'));
+    return { fixture, router, host };
+  }
+
+  it('waits for sign-out and leaves a dirty test case editor without a discard prompt', fakeAsync(() => {
+    const { fixture, router, host } = openDirtyTestCase();
+    const signedOut = new Subject<void>();
+    logout.and.returnValue(signedOut);
+
+    void fixture.componentInstance.logout();
+    tick();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.isAuthenticated()).toBeTrue();
+    expect(router.url).toBe('/test-cases-form/TC-001');
+
+    currentUser.next(null);
+    signedOut.next();
+    tick(200);
+    fixture.detectChanges();
+    expect(router.url).toBe('/');
+    expect(host.querySelector('#guest-welcome-heading')).toBeTruthy();
+    expect(host.querySelector('#title')).toBeNull();
+    expect(document.querySelector('mat-dialog-container')).toBeNull();
+    expect(testCases.records.get('TC-001')?.title).toBe('Saved test case');
+  }));
+
+  it('keeps the editor closed after an in-flight save finishes following sign-out', fakeAsync(() => {
+    const { fixture, router, host } = openDirtyTestCase();
+    let finishSave!: () => void;
+    spyOn(testCases.repository, 'update').and.returnValue(new Promise<void>((resolve) => { finishSave = resolve; }));
+    host.querySelector('form')!.dispatchEvent(new Event('submit'));
+    tick();
+    expect(testCases.repository.update).toHaveBeenCalled();
+
+    void fixture.componentInstance.logout();
+    tick(200);
+    fixture.detectChanges();
+    expect(router.url).toBe('/');
+    expect(host.querySelector('#title')).toBeNull();
+
+    const navigate = spyOn(router, 'navigate').and.callThrough();
+    finishSave();
+    tick();
+    expect(navigate).not.toHaveBeenCalled();
     expect(router.url).toBe('/');
   }));
 });
