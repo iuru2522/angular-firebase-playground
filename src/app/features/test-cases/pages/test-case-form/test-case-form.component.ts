@@ -111,9 +111,11 @@ export class TestCaseFormComponent {
     if (id && loadedCase?.id !== id) return;
     const { title, description, testType, priority, status } = values;
     const input: TestCaseInput = { title, description, testType, priority, status };
+    const dropdowns = [this.form.controls.testType, this.form.controls.priority, this.form.controls.status];
 
     this.saving.set(true);
     this.saveError.set(null);
+    dropdowns.forEach(control => control.disable({ emitEvent: false }));
     try {
       if (loadedCase) await this.service.update(loadedCase.id, input, loadedCase.updatedAt);
       else await this.service.create(values.testCaseId, input);
@@ -125,6 +127,7 @@ export class TestCaseFormComponent {
       else this.saveError.set('Could not save. Your entries are still here. Try again.');
       return;
     } finally {
+      dropdowns.forEach(control => control.enable({ emitEvent: false }));
       this.saving.set(false);
     }
     if (this.destroyRef.destroyed || this.router.currentNavigation()?.extras.info === SIGN_OUT_NAVIGATION) return;

@@ -113,6 +113,41 @@ describe('TestCaseFormComponent', () => {
     expect(stub.records.get('TC-001')?.title).toBe('Existing test');
   });
 
+  it('locks the classification dropdowns while saving and unlocks them for a retry', async () => {
+    const record = testCaseFixture('TC-001', 'Existing test case');
+    stub.records.set(record.id, record);
+    let failSave!: (error: Error) => void;
+    const pending = new Promise<void>((_, reject) => { failSave = reject; });
+    const update = spyOn(stub.repository, 'update').and.returnValue(pending);
+    const harness = await RouterTestingHarness.create('/test-cases-form/TC-001');
+    const loader = TestbedHarnessEnvironment.loader(harness.fixture);
+    const dropdowns = await loader.getAllHarnesses(MatSelectHarness);
+    const form = harness.routeNativeElement!.querySelector('form')!;
+    const editor: TestCaseFormComponent = harness.routeDebugElement!.componentInstance;
+
+    const save = editor['save']();
+    for (const dropdown of dropdowns) {
+      expect(await dropdown.isDisabled()).toBeTrue();
+    }
+    expect(update).toHaveBeenCalledTimes(1);
+
+    failSave(new Error('Unavailable'));
+    await save;
+    harness.detectChanges();
+    expect(form.querySelector('[role="alert"]')?.textContent).toContain('Could not save');
+    expect(form.querySelector<HTMLInputElement>('#testCaseId')?.disabled).toBeTrue();
+    for (const dropdown of dropdowns) {
+      expect(await dropdown.isDisabled()).toBeFalse();
+    }
+
+    update.and.callThrough();
+    const priority = await loader.getHarness(MatSelectHarness.with({ selector: '#priority' }));
+    await priority.open();
+    await priority.clickOptions({ text: 'High' });
+    await editor['save']();
+    expect(stub.records.get(record.id)?.priority).toBe('high');
+  });
+
   it('rejects whitespace-only fields before saving and accepts text with whitespace', async () => {
     const record = testCaseFixture('TC-001', 'Existing test case');
     stub.records.set(record.id, record);
