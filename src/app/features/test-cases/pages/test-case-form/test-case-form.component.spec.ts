@@ -5,6 +5,7 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Timestamp } from 'firebase/firestore';
 import { firstValueFrom } from 'rxjs';
 import { routes } from '@app/app.routes';
 import { TestCaseRepository } from '@app/features/test-cases/data-access/test-case.repository';
@@ -110,5 +111,29 @@ describe('TestCaseFormComponent', () => {
     expect(stub.records.get('TC-002')?.title).toBe('Updated test case');
     expect(stub.records.get('TC-002')?.createdAt).toBe(createdAt);
     expect(stub.records.get('TC-001')?.title).toBe('Existing test');
+  });
+
+  it('preserves the draft and offers the latest version when another tester saves first', async () => {
+    const original = testCaseFixture('TC-001', 'Existing test', { updatedAt: new Timestamp(10, 1000) });
+    stub.records.set(original.id, original);
+    const harness = await RouterTestingHarness.create('/test-cases-form/TC-001');
+    const form = harness.routeNativeElement!.querySelector('form')!;
+    const description = form.querySelector<HTMLTextAreaElement>('#description')!;
+    description.value = 'Unsaved changes from this tester.';
+    description.dispatchEvent(new Event('input'));
+
+    const latest = { ...original, title: 'Title from another tester', updatedAt: new Timestamp(10, 2000) };
+    stub.records.set(original.id, latest);
+    form.dispatchEvent(new Event('submit'));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const alert = form.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain('This test case changed since you opened it.');
+    expect(alert.querySelector('a')?.getAttribute('href')).toBe('/test-cases-form/TC-001');
+    expect(alert.querySelector('a')?.target).toBe('_blank');
+    expect(description.value).toBe('Unsaved changes from this tester.');
+    expect(form.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBeTrue();
+    expect(stub.records.get(original.id)).toBe(latest);
   });
 });

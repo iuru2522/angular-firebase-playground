@@ -36,8 +36,8 @@ export class TestCaseService {
     await this.repository.create(id, input, (await this.viewer()).id);
   }
 
-  async update(id: string, input: TestCaseInput): Promise<void> {
-    await this.repository.update(id, input, (await this.viewer()).id);
+  async update(id: string, input: TestCaseInput, expectedUpdatedAt: TestCase['updatedAt']): Promise<void> {
+    await this.repository.update(id, input, expectedUpdatedAt, (await this.viewer()).id);
   }
 
   async setArchived(id: string, archived: boolean): Promise<void> {

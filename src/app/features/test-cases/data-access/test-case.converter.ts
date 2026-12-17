@@ -7,9 +7,13 @@ function isOption<T extends string>(value: unknown, options: readonly T[]): valu
   return options.some((option) => option === value);
 }
 
-function date(value: unknown): Date {
-  if (value instanceof Timestamp) return value.toDate();
+function timestamp(value: unknown): Timestamp {
+  if (value instanceof Timestamp) return value;
   throw new Error('Invalid test-case timestamp.');
+}
+
+function date(value: unknown): Date {
+  return timestamp(value).toDate();
 }
 
 function optionalDate(value: unknown): Date | null {
@@ -37,7 +41,7 @@ export const testCaseConverter: FirestoreDataConverter<TestCase> = {
     }
     return {
       id: snapshot.id, title, description, testType, priority, status, isArchived,
-      createdAt: date(data['createdAt']), updatedAt: date(data['updatedAt']),
+      createdAt: date(data['createdAt']), updatedAt: timestamp(data['updatedAt']),
       createdBy: actor(data['createdBy']), updatedBy: actor(data['updatedBy']),
       archivedAt: optionalDate(data['archivedAt']), archivedBy: actor(data['archivedBy']),
       restoredAt: optionalDate(data['restoredAt']), restoredBy: actor(data['restoredBy']),

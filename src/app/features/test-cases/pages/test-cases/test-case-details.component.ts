@@ -42,7 +42,7 @@ import { TestCase } from '@app/features/test-cases/models/test-case.interface';
             <div><dt>Priority</dt><dd>{{ (record.priority | titlecase) || 'Not set' }}</dd></div>
             <div><dt>Status</dt><dd>{{ record.status | titlecase }}</dd></div>
             <div><dt>Created</dt><dd>{{ (record.createdAt | date:'medium') || 'Not set' }}</dd></div>
-            <div><dt>Last updated</dt><dd>{{ (record.updatedAt | date:'medium') || 'Not set' }}</dd></div>
+            <div><dt>Last updated</dt><dd>{{ record.updatedAt.toDate() | date:'medium' }}</dd></div>
             @if (record.isArchived) {
               <div><dt>Archived</dt><dd>{{ record.archivedAt | date:'medium' }}</dd></div>
             }

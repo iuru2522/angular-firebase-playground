@@ -1,3 +1,5 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export const TEST_CASE_ID = /^TC-\d+$/;
 export const TEST_CASE_STATUSES = ['Draft', 'Ready', 'In Progress', 'Passed', 'Failed', 'Blocked', 'Skipped'] as const;
 export const TEST_CASE_TYPES = ['unit', 'integration', 'system', 'acceptance', 'regression', 'smoke'] as const;
@@ -15,7 +17,7 @@ export interface TestCaseInput {
 export interface TestCase extends TestCaseInput {
   id: string;
   createdAt: Date;
-  updatedAt: Date;
+  updatedAt: Timestamp;
   createdBy: string | null;
   updatedBy: string | null;
   isArchived: boolean;

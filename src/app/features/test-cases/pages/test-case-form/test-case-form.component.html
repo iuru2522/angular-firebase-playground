@@ -100,8 +100,15 @@
       @if (saveError()) {
         <p class="test-feedback test-error-banner" role="alert">{{ saveError() }}</p>
       }
+      @if (editConflict()) {
+        <p class="test-feedback test-error-banner" role="alert">
+          This test case changed since you opened it. Your edits are still here.
+          <a [routerLink]="['/test-cases-form', editId()]" target="_blank" rel="noopener">Open the latest version in a new tab</a>
+          to review and reapply your changes.
+        </p>
+      }
       <div class="test-actions">
-        <button mat-flat-button type="submit" [disabled]="saving()">{{ editId() ? 'Save changes' : 'Save test case' }}</button>
+        <button mat-flat-button type="submit" [disabled]="saving() || editConflict()">{{ editId() ? 'Save changes' : 'Save test case' }}</button>
         <a mat-stroked-button routerLink="/test-cases" [disabled]="saving()">Cancel</a>
       </div>
     </form>

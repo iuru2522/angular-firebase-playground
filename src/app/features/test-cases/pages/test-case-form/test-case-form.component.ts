@@ -8,10 +8,10 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, Observable } from 'rxjs';
 import {
-  TEST_CASE_ID, TEST_CASE_PRIORITIES, TEST_CASE_STATUSES, TEST_CASE_TYPES, TestCaseInput,
+  TEST_CASE_ID, TEST_CASE_PRIORITIES, TEST_CASE_STATUSES, TEST_CASE_TYPES, TestCase, TestCaseInput,
 } from '@app/features/test-cases/models/test-case.interface';
 import {
-  DuplicateTestCaseIdError, MissingTestCaseError, TestCaseStateChangedError,
+  DuplicateTestCaseIdError, MissingTestCaseError, TestCaseEditConflictError, TestCaseStateChangedError,
 } from '@app/features/test-cases/data-access/test-case.repository';
 import { TestCaseService } from '@app/features/test-cases/state/test-case.service';
 
@@ -37,6 +37,8 @@ export class TestCaseFormComponent {
   protected readonly loadState = signal<'ready' | 'loading' | 'missing' | 'archived' | 'error'>('ready');
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
+  protected readonly editConflict = signal(false);
+  private loadedCase: TestCase | null = null;
   private loadRequest = 0;
   protected readonly types = TEST_CASE_TYPES;
   protected readonly priorities = TEST_CASE_PRIORITIES;
@@ -66,6 +68,8 @@ export class TestCaseFormComponent {
   protected async load(): Promise<void> {
     const request = ++this.loadRequest;
     const id = this.editId();
+    this.loadedCase = null;
+    this.editConflict.set(false);
     if (!id) {
       this.form.reset(defaults);
       this.loadState.set('ready');
@@ -80,6 +84,7 @@ export class TestCaseFormComponent {
         return;
       }
       const { title, description, testType, priority, status } = record;
+      this.loadedCase = record;
       this.form.reset({ title, testCaseId: record.id, description, testType, priority, status });
       this.loadState.set('ready');
     } catch {
@@ -88,24 +93,27 @@ export class TestCaseFormComponent {
   }
 
   protected async save(): Promise<void> {
-    if (this.saving() || this.loadState() !== 'ready') return;
+    if (this.saving() || this.editConflict() || this.loadState() !== 'ready') return;
     this.form.markAllAsTouched();
     const values = this.form.getRawValue();
     if (this.form.invalid || !values.testType) return;
 
     const id = this.editId();
+    const loadedCase = this.loadedCase;
+    if (id && loadedCase?.id !== id) return;
     const { title, description, testType, priority, status } = values;
     const input: TestCaseInput = { title, description, testType, priority, status };
 
     this.saving.set(true);
     this.saveError.set(null);
     try {
-      if (id) await this.service.update(id, input);
+      if (loadedCase) await this.service.update(loadedCase.id, input, loadedCase.updatedAt);
       else await this.service.create(values.testCaseId, input);
     } catch (error) {
       if (error instanceof DuplicateTestCaseIdError) this.form.controls.testCaseId.setErrors({ duplicate: true });
       else if (error instanceof MissingTestCaseError) this.saveError.set('This test case is missing. Your entries are still here.');
       else if (error instanceof TestCaseStateChangedError) this.saveError.set('This test case was archived. Your entries are still here.');
+      else if (error instanceof TestCaseEditConflictError) this.editConflict.set(true);
       else this.saveError.set('Could not save. Your entries are still here. Try again.');
       return;
     } finally {

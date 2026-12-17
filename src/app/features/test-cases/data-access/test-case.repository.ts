@@ -12,6 +12,7 @@ import { createTestCase } from './create-test-case';
 export { DuplicateTestCaseIdError } from './create-test-case';
 export class MissingTestCaseError extends Error {}
 export class TestCaseStateChangedError extends Error {}
+export class TestCaseEditConflictError extends Error {}
 
 @Injectable({ providedIn: 'root' })
 export class TestCaseRepository {
@@ -24,7 +25,7 @@ export class TestCaseRepository {
     if (archived && viewer.role !== UserRole.ADMIN) constraints.push(where('createdBy', '==', viewer.id));
     const snapshot = await getDocsFromServer(query(this.cases, ...constraints));
     return snapshot.docs.map((record) => record.data())
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id));
+      .sort((a, b) => b.updatedAt.toMillis() - a.updatedAt.toMillis() || a.id.localeCompare(b.id));
   }
 
   async getById(id: string): Promise<TestCase | null> {
@@ -43,12 +44,14 @@ export class TestCaseRepository {
     });
   }
 
-  async update(id: string, input: TestCaseInput, uid: string): Promise<void> {
+  async update(id: string, input: TestCaseInput, expectedUpdatedAt: TestCase['updatedAt'], uid: string): Promise<void> {
     const record = doc(this.cases, id);
     await runTransaction(this.db, async (transaction) => {
       const snapshot = await transaction.get(record);
       if (!snapshot.exists()) throw new MissingTestCaseError();
-      if (snapshot.data().isArchived) throw new TestCaseStateChangedError();
+      const current = snapshot.data();
+      if (current.isArchived) throw new TestCaseStateChangedError();
+      if (!current.updatedAt.isEqual(expectedUpdatedAt)) throw new TestCaseEditConflictError();
       transaction.update(record, { ...input, updatedAt: serverTimestamp(), updatedBy: uid });
     });
   }
