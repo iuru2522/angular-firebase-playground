@@ -21,6 +21,7 @@ const defaults = {
   priority: 'medium' as TestCaseInput['priority'], status: 'Draft' as TestCaseInput['status'],
 };
 const discardDialogId = 'discard-test-case';
+const containsNonWhitespace = Validators.pattern(/\S/);
 
 @Component({
   selector: 'app-test-case-form',
@@ -47,11 +48,15 @@ export class TestCaseFormComponent {
   protected readonly priorities = TEST_CASE_PRIORITIES;
   protected readonly statuses = TEST_CASE_STATUSES;
   protected readonly form = new FormGroup({
-    title: new FormControl(defaults.title, { nonNullable: true, validators: [Validators.required, Validators.minLength(3)] }),
+    title: new FormControl(defaults.title, {
+      nonNullable: true, validators: [Validators.required, containsNonWhitespace, Validators.minLength(3)],
+    }),
     testCaseId: new FormControl(defaults.testCaseId, {
       nonNullable: true, validators: [Validators.required, Validators.pattern(TEST_CASE_ID), Validators.maxLength(100)],
     }),
-    description: new FormControl(defaults.description, { nonNullable: true, validators: [Validators.required, Validators.minLength(10)] }),
+    description: new FormControl(defaults.description, {
+      nonNullable: true, validators: [Validators.required, containsNonWhitespace, Validators.minLength(10)],
+    }),
     testType: new FormControl(defaults.testType, { nonNullable: true, validators: Validators.required }),
     priority: new FormControl(defaults.priority, { nonNullable: true, validators: Validators.required }),
     status: new FormControl(defaults.status, { nonNullable: true, validators: Validators.required }),

@@ -113,6 +113,39 @@ describe('TestCaseFormComponent', () => {
     expect(stub.records.get('TC-001')?.title).toBe('Existing test');
   });
 
+  it('rejects whitespace-only fields before saving and accepts text with whitespace', async () => {
+    const record = testCaseFixture('TC-001', 'Existing test case');
+    stub.records.set(record.id, record);
+    const update = spyOn(stub.repository, 'update').and.callThrough();
+    const harness = await RouterTestingHarness.create('/test-cases-form/TC-001');
+    const form = harness.routeNativeElement!.querySelector('form')!;
+    const title = form.querySelector<HTMLInputElement>('#title')!;
+    const description = form.querySelector<HTMLTextAreaElement>('#description')!;
+    const submit = async () => {
+      title.dispatchEvent(new Event('input'));
+      description.dispatchEvent(new Event('input'));
+      form.dispatchEvent(new Event('submit'));
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+
+    title.value = '   \t';
+    await submit();
+    expect(form.querySelector('#title-error')?.textContent).toContain('Enter a title with some text.');
+    expect(update).not.toHaveBeenCalled();
+
+    title.value = '  Updated title  ';
+    description.value = '\u00a0\u2003\n\t '.repeat(3);
+    await submit();
+    expect(form.querySelector('#description-error')?.textContent).toContain('Enter a description with some text.');
+    expect(update).not.toHaveBeenCalled();
+
+    description.value = 'First step.\nSecond step.';
+    await submit();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(stub.records.get(record.id)?.description).toBe('First step.\nSecond step.');
+  });
+
   it('preserves the draft and offers the latest version when another tester saves first', async () => {
     const original = testCaseFixture('TC-001', 'Existing test', { updatedAt: new Timestamp(10, 1000) });
     stub.records.set(original.id, original);

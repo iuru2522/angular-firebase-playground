@@ -98,9 +98,15 @@ service cloud.firestore {
       return data.isArchived == false || canManageTestCase(data);
     }
 
+    function validTestCaseText(text, minimumLength) {
+      return text is string && text.size() >= minimumLength
+        // Match JavaScript's whitespace class, including Unicode separators and BOM.
+        && !text.matches('[[:space:]\\p{Z}\\x{FEFF}]*');
+    }
+
     function validTestCaseContent(data) {
-      return data.title is string && data.title.size() >= 3
-        && data.description is string && data.description.size() >= 10
+      return validTestCaseText(data.title, 3)
+        && validTestCaseText(data.description, 10)
         && data.testType in ['unit', 'integration', 'system', 'acceptance', 'regression', 'smoke']
         && data.priority in ['low', 'medium', 'high', 'critical']
         && data.status in ['Draft', 'Ready', 'In Progress', 'Passed', 'Failed', 'Blocked', 'Skipped'];

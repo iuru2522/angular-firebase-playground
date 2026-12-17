@@ -35,7 +35,9 @@
           <input id="title" formControlName="title" required [attr.aria-invalid]="title.touched && title.invalid || null"
             [attr.aria-describedby]="title.touched && title.invalid ? 'title-error' : null" />
           @if (title.touched && title.invalid) {
-            <p class="test-error" id="title-error">Enter at least 3 characters.</p>
+            <p class="test-error" id="title-error">
+              {{ title.hasError('pattern') ? 'Enter a title with some text.' : 'Enter at least 3 characters.' }}
+            </p>
           }
         </div>
         <div class="test-field">
@@ -64,7 +66,9 @@
             [attr.aria-invalid]="description.touched && description.invalid || null"
             [attr.aria-describedby]="description.touched && description.invalid ? 'description-error' : null"></textarea>
           @if (description.touched && description.invalid) {
-            <p id="description-error" class="test-error">Enter at least 10 characters.</p>
+            <p id="description-error" class="test-error">
+              {{ description.hasError('pattern') ? 'Enter a description with some text.' : 'Enter at least 10 characters.' }}
+            </p>
           }
         </div>
         <h2>Classification</h2>

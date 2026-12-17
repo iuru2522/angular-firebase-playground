@@ -185,6 +185,25 @@ test('active QA and administrators share active cases and can only change permit
   }
 });
 
+test('test case creates and edits reject whitespace-only titles and descriptions', async () => {
+  const id = 'TC-110';
+  await assertSucceeds(createCase(otherQa, id, 'other-qa'));
+  for (const field of ['title', 'description']) {
+    for (const value of [' \t\n\r\f\v  '.repeat(3), '\u00a0\u2003\u2028\u3000\ufeff'.repeat(3)]) {
+      const batch = writeBatch(otherQa);
+      batch.set(caseRef(otherQa, 'TC-111'), { ...newCase('other-qa'), [field]: value });
+      batch.set(idRef(otherQa, 'TC-111'), { reserved: true });
+      await assertFails(batch.commit());
+      await assertFails(updateDoc(caseRef(otherQa, id), { ...editor('other-qa'), [field]: value }));
+    }
+  }
+  await assertSucceeds(updateDoc(caseRef(otherQa, id), {
+    ...editor('other-qa'),
+    title: '  Reset password  ',
+    description: 'First step.\nSecond step.',
+  }));
+});
+
 test('archives are visible and restorable only by their QA creator or an active administrator', async () => {
   const id = 'TC-201';
   await assertSucceeds(createCase(bob, id, 'bob'));
