@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { CanActivate, ActivatedRouteSnapshot, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivate, RedirectCommand, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { Observable, of, timeout, catchError } from 'rxjs';
 import { map, take } from 'rxjs/operators';
 import { UserService } from '@app/core/auth/state/user.service';
@@ -12,30 +12,23 @@ export class RoleGuard implements CanActivate {
   private readonly router = inject(Router);
   private readonly userService = inject(UserService);
 
-  canActivate(route: ActivatedRouteSnapshot): Observable<boolean> {
+  canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): Observable<boolean | UrlTree | RedirectCommand> {
     const requiredRoles = route.data?.['roles'] as UserRole[];
-    
-    if (!requiredRoles || requiredRoles.length === 0) {
-      return of(true);
-    }
 
-    return this.userService.hasAnyRole(requiredRoles).pipe(
+    return this.userService.getCurrentUser().pipe(
       take(1),
-      timeout(10000), // 10 second timeout
-      map(hasRole => {
-        if (hasRole) {
-          return true;
-        } else {
-          this.router.navigate(['/unauthorized']);
-          return false;
+      timeout({ first: 10_000 }),
+      map(user => {
+        if (!user) return this.router.createUrlTree(['/']);
+        if (!user.isActive) return this.router.createUrlTree(['/account-deactivated']);
+        if (requiredRoles?.length && !requiredRoles.includes(user.role)) {
+          return this.router.createUrlTree(['/unauthorized']);
         }
+        return true;
       }),
-      catchError(error => {
-        console.error('RoleGuard timeout or error:', error);
-        // On timeout or error, redirect to unauthorized
-        this.router.navigate(['/unauthorized']);
-        return of(false);
-      })
+      catchError(() => of(new RedirectCommand(this.router.createUrlTree(['/offline']), {
+        state: { retryUrl: state.url },
+      }))),
     );
   }
-} 
+}

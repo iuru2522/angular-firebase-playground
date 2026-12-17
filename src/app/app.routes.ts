@@ -21,7 +21,7 @@ import { AccountDeactivatedComponent } from '@app/core/auth/pages/account-deacti
 
 
 const testCaseAccess = {
-  canActivate: [authGuard, RoleGuard],
+  canActivate: [RoleGuard],
   data: { roles: [UserRole.QA_TESTER, UserRole.ADMIN] },
 };
 
@@ -58,7 +58,7 @@ export const routes: Routes = [
   {
     path: 'admin/users',
     component: AdminUsersTableComponent,
-    canActivate: [authGuard, RoleGuard],
+    canActivate: [RoleGuard],
     data: { roles: [UserRole.ADMIN] }
   },
   {
