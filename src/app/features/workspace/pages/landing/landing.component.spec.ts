@@ -13,7 +13,7 @@ class ShortcutDestination {}
 describe('Workspace routes', () => {
   const currentUser = new BehaviorSubject<User | null>(null);
   const roleCases = [
-    { role: UserRole.ADMIN, permission: 'Manage all users and roles', links: ['/admin/users', '/bug-list'] },
+    { role: UserRole.ADMIN, permission: 'Manage all users and roles', links: ['/admin/users', '/test-cases', '/bug-list'] },
     { role: UserRole.PROJECT_MANAGER, permission: 'Assign tasks to team members', links: ['/bug-list'] },
     { role: UserRole.DEVELOPER, permission: 'View assigned tasks', links: ['/bug-list'] },
     { role: UserRole.QA_TESTER, permission: 'Execute test cases', links: ['/test-cases', '/file-bug', '/bug-list'] },

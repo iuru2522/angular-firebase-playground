@@ -5,24 +5,27 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { routes } from '@app/app.routes';
-import { UserRole } from '@app/core/auth/models/user-role.enum';
-import { TestCaseService } from '@app/features/test-cases/state/test-case.service';
+import { TestCaseRepository } from '@app/features/test-cases/data-access/test-case.repository';
 import { UserService } from '@app/core/auth/state/user.service';
+import { stubTestCaseRepository, stubTestCaseUsers, testCaseFixture } from '../../testing/test-case-stub';
 
 import { TestCaseFormComponent } from './test-case-form.component';
 
 describe('TestCaseFormComponent', () => {
   let component: TestCaseFormComponent;
   let fixture: ComponentFixture<TestCaseFormComponent>;
+  let stub: ReturnType<typeof stubTestCaseRepository>;
 
   beforeEach(async () => {
+    stub = stubTestCaseRepository();
     await TestBed.configureTestingModule({
       imports: [TestCaseFormComponent],
       providers: [
         provideRouter(routes.filter((route) => route.path?.startsWith('test-cases'))),
-        { provide: UserService, useValue: { getCurrentUser: () => of({ isActive: true, role: UserRole.QA_TESTER }) } },
+        { provide: UserService, useValue: stubTestCaseUsers() },
+        { provide: TestCaseRepository, useValue: stub.repository },
       ],
     })
     .compileComponents();
@@ -38,7 +41,7 @@ describe('TestCaseFormComponent', () => {
 
   for (const url of ['/test-cases-form', '/test-cases-form/TC-001']) {
     it(`prompts before leaving the dirty form at ${url}`, async () => {
-      TestBed.inject(TestCaseService).addTestCase({ id: 'TC-001', title: 'Existing test', status: 'Ready' });
+      stub.records.set('TC-001', testCaseFixture('TC-001', 'Existing test'));
       const harness = await RouterTestingHarness.create(url);
       const field = harness.routeNativeElement!.querySelector<HTMLInputElement>('#title')!;
       field.value = 'Unsaved title';
@@ -66,8 +69,7 @@ describe('TestCaseFormComponent', () => {
   }
 
   it('rejects a duplicate without losing the form, then creates and edits the new record', async () => {
-    const service = TestBed.inject(TestCaseService);
-    service.addTestCase({ id: 'TC-001', title: 'Existing test', status: 'Ready' });
+    stub.records.set('TC-001', testCaseFixture('TC-001', 'Existing test'));
     const harness = await RouterTestingHarness.create('/test-cases-form');
     const set = (id: string, value: string) => {
       const field = harness.routeNativeElement!.querySelector<HTMLInputElement | HTMLSelectElement>('#' + id)!;
@@ -88,17 +90,25 @@ describe('TestCaseFormComponent', () => {
     await submit();
     expect(harness.routeNativeElement?.textContent).toContain('This test case ID already exists');
     expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('#title')?.value).toBe('New test case');
-    expect(service.testCases().length).toBe(1);
+    expect(stub.records.size).toBe(1);
 
     set('testCaseId', 'TC-002');
+    const create = spyOn(stub.repository, 'create');
+    create.and.callFake(async () => { throw new Error('Unavailable'); });
+    await submit();
+    expect(harness.routeNativeElement?.textContent).toContain('Could not save');
+    expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('#testCaseId')?.value).toBe('TC-002');
+    expect(harness.routeNativeElement?.querySelector<HTMLTextAreaElement>('#description')?.value)
+      .toBe('Verify the password reset flow.');
+    create.and.callThrough();
     await submit();
     expect(harness.routeNativeElement?.textContent).toContain('Test case created.');
-    const createdAt = service.getTestCaseById('TC-002')?.createdAt;
+    const createdAt = stub.records.get('TC-002')?.createdAt;
     await harness.navigateByUrl('/test-cases-form/TC-002');
     set('title', 'Updated test case');
     await submit();
-    expect(service.getTestCaseById('TC-002')?.title).toBe('Updated test case');
-    expect(service.getTestCaseById('TC-002')?.createdAt).toBe(createdAt);
-    expect(service.getTestCaseById('TC-001')?.title).toBe('Existing test');
+    expect(stub.records.get('TC-002')?.title).toBe('Updated test case');
+    expect(stub.records.get('TC-002')?.createdAt).toBe(createdAt);
+    expect(stub.records.get('TC-001')?.title).toBe('Existing test');
   });
 });

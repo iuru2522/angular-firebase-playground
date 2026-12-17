@@ -1,8 +1,11 @@
 import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, Timestamp, updateDoc,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp,
+  setDoc, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
+import { createTestCase, DuplicateTestCaseIdError } from '../src/app/features/test-cases/data-access/create-test-case.ts';
 
 const projectId = 'demo-angular-firebase-playground';
 const now = Timestamp.fromMillis(1000);
@@ -26,6 +29,7 @@ let bob;
 let admin;
 let inactive;
 let newcomer;
+let otherQa;
 
 function profile(id, role = 'reporter', isActive = true) {
   return {
@@ -44,10 +48,10 @@ before(async () => {
     await Promise.all([
       setDoc(doc(db, 'users', 'alice'), profile('alice')),
       setDoc(doc(db, 'users', 'bob'), profile('bob', 'qa_tester')),
+      setDoc(doc(db, 'users', 'other-qa'), profile('other-qa', 'qa_tester')),
       setDoc(doc(db, 'users', 'admin'), profile('admin', 'admin')),
       setDoc(doc(db, 'users', 'inactive'), profile('inactive', 'admin', false)),
       setDoc(doc(db, 'bugs', 'shared'), bug),
-      setDoc(doc(db, 'testCases', 'TC-001'), { ownerId: 'alice' }),
     ]);
   });
   anonymous = environment.unauthenticatedContext().firestore();
@@ -56,6 +60,7 @@ before(async () => {
   admin = environment.authenticatedContext('admin').firestore();
   inactive = environment.authenticatedContext('inactive', { email: inactiveEmail }).firestore();
   newcomer = environment.authenticatedContext('newcomer').firestore();
+  otherQa = environment.authenticatedContext('other-qa').firestore();
 });
 
 after(async () => {
@@ -130,9 +135,102 @@ test('anonymous and inactive users cannot access bugs and unmatched paths stay c
     await assertFails(addDoc(collection(db, 'bugs'), { ...bug, reportEmail }));
     await assertFails(updateDoc(doc(db, 'bugs', 'shared'), { title: 'Denied' }));
   }
-  const testCase = doc(alice, 'testCases', 'TC-001');
-  await assertFails(getDoc(testCase));
-  await assertFails(getDocs(collection(alice, 'testCases')));
-  await assertFails(setDoc(testCase, { ownerId: 'alice' }));
   await assertFails(setDoc(doc(admin, 'users', 'alice', 'private', 'nested'), { value: true }));
+});
+
+const testCaseContent = {
+  title: 'Reset password', description: 'Verify the password reset form.',
+  priority: 'medium', testType: 'regression', status: 'Ready',
+};
+const caseRef = (db, id) => doc(db, 'testCases', id);
+const idRef = (db, id) => doc(db, 'testCaseIds', id);
+const editor = (uid) => ({ updatedBy: uid, updatedAt: serverTimestamp() });
+const newCase = (uid) => ({
+  ...testCaseContent, ...editor(uid), createdAt: serverTimestamp(), createdBy: uid,
+  isArchived: false, archivedAt: null, archivedBy: null, restoredAt: null, restoredBy: null, purgeAt: null,
+});
+const createCase = (db, id, uid) => createTestCase(db, idRef(db, id), caseRef(db, id), newCase(uid));
+const archive = (uid) => ({ ...editor(uid), isArchived: true, archivedAt: serverTimestamp(), archivedBy: uid });
+const restore = (uid) => ({ ...editor(uid), isArchived: false, restoredAt: serverTimestamp(), restoredBy: uid, purgeAt: null });
+const queryCases = (db, ...filters) => getDocs(query(collection(db, 'testCases'), ...filters));
+
+test('active QA and administrators share active cases and can only change permitted fields', async () => {
+  await assertSucceeds(updateDoc(doc(admin, 'users', 'bob'), { role: 'qa_tester', updatedAt: later }));
+  await assertSucceeds(createCase(bob, 'TC-101', 'bob'));
+  await assertSucceeds(createCase(admin, 'TC-102', 'admin'));
+  assert.equal((await assertSucceeds(getDoc(caseRef(otherQa, 'TC-999')))).exists(), false);
+  await assertSucceeds(queryCases(otherQa, where('isArchived', '==', false)));
+  await assertFails(queryCases(otherQa));
+  await assertFails(getDocs(collection(otherQa, 'testCaseIds')));
+  await assertSucceeds(updateDoc(caseRef(otherQa, 'TC-101'), { ...editor('other-qa'), status: 'Passed' }));
+  const edited = await assertSucceeds(getDoc(caseRef(admin, 'TC-101')));
+  assert.equal(edited.data().status, 'Passed');
+  assert.equal(edited.data().createdBy, 'bob');
+  assert.equal(edited.data().updatedBy, 'other-qa');
+  for (const invalid of [
+    { createdBy: 'other-qa' }, { createdAt: now }, { status: 'Unknown' }, { testType: 'unknown' },
+    { priority: 'unknown' }, { updatedBy: 'bob' }, { updatedAt: now }, { purgeAt: now }, { history: [] },
+  ]) {
+    await assertFails(updateDoc(caseRef(otherQa, 'TC-101'), { ...editor('other-qa'), ...invalid }));
+  }
+  await assertFails(deleteDoc(caseRef(admin, 'TC-101')));
+  await assertFails(deleteDoc(idRef(admin, 'TC-101')));
+  await assertFails(setDoc(caseRef(bob, 'TC-103'), newCase('bob')));
+  await assertFails(setDoc(idRef(bob, 'TC-103'), { reserved: true }));
+  for (const [id, invalid] of [['bad-id', {}], ['TC-103', { title: 'x' }], ['TC-104', { createdBy: 'admin' }]]) {
+    const batch = writeBatch(bob);
+    batch.set(caseRef(bob, id), { ...newCase('bob'), ...invalid });
+    batch.set(idRef(bob, id), { reserved: true });
+    await assertFails(batch.commit());
+  }
+});
+
+test('archives are visible and restorable only by their QA creator or an active administrator', async () => {
+  const id = 'TC-201';
+  await assertSucceeds(createCase(bob, id, 'bob'));
+  await assertSucceeds(createCase(otherQa, 'TC-202', 'other-qa'));
+  await assertFails(updateDoc(caseRef(otherQa, id), archive('other-qa')));
+  await assertFails(updateDoc(caseRef(bob, id), { ...archive('bob'), title: 'Edited during archive' }));
+  await assertSucceeds(updateDoc(caseRef(bob, id), archive('bob')));
+  await assertSucceeds(updateDoc(caseRef(admin, 'TC-202'), archive('admin')));
+  await assertSucceeds(getDoc(caseRef(bob, id)));
+  await assertFails(getDoc(caseRef(otherQa, id)));
+  await assertFails(queryCases(bob, where('isArchived', '==', true)));
+  const own = await assertSucceeds(queryCases(bob, where('isArchived', '==', true), where('createdBy', '==', 'bob')));
+  assert.deepEqual(own.docs.map((record) => record.id), [id]);
+  const global = await assertSucceeds(queryCases(admin, where('isArchived', '==', true)));
+  assert.deepEqual(global.docs.map((record) => record.id).sort(), [id, 'TC-202']);
+  assert.equal(global.docs.find((record) => record.id === id).data().createdBy, 'bob');
+  await assertFails(updateDoc(caseRef(otherQa, id), restore('other-qa')));
+  await assertFails(updateDoc(caseRef(bob, id), { ...editor('bob'), title: 'Editing archived' }));
+  await assert.rejects(createCase(otherQa, id, 'other-qa'), /Duplicate test case ID/);
+  await assertSucceeds(updateDoc(caseRef(bob, id), restore('bob')));
+  await assertSucceeds(updateDoc(caseRef(admin, 'TC-202'), restore('admin')));
+  const restored = await assertSucceeds(getDoc(caseRef(otherQa, id)));
+  assert.equal(restored.data().isArchived, false);
+  assert.equal(restored.data().restoredBy, 'bob');
+  assert.equal(restored.data().purgeAt, null);
+});
+
+test('signed-out, inactive, non-QA, and unprovisioned accounts cannot access test cases', async () => {
+  for (const [db, uid] of [[anonymous, 'anonymous'], [inactive, 'inactive'], [alice, 'alice'],
+    [newcomer, 'newcomer'], [environment.authenticatedContext('unprovisioned').firestore(), 'unprovisioned']]) {
+    await assertFails(getDoc(caseRef(db, 'TC-101')));
+    await assertFails(getDoc(idRef(db, 'TC-101')));
+    await assertFails(queryCases(db, where('isArchived', '==', false)));
+    await assertFails(updateDoc(caseRef(db, 'TC-101'), { ...editor(uid), status: 'Draft' }));
+    const batch = writeBatch(db);
+    batch.set(caseRef(db, 'TC-301'), newCase(uid));
+    batch.set(idRef(db, 'TC-301'), { reserved: true });
+    await assertFails(batch.commit());
+  }
+});
+
+test('concurrent creates of the same ID allow exactly one transaction to commit', async () => {
+  const id = 'TC-401';
+  const results = await Promise.allSettled([createCase(bob, id, 'bob'), createCase(otherQa, id, 'other-qa')]);
+  assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+  assert(results.find((result) => result.status === 'rejected').reason instanceof DuplicateTestCaseIdError);
+  const saved = await assertSucceeds(getDoc(caseRef(admin, id)));
+  assert.equal(saved.data().createdBy, results[0].status === 'fulfilled' ? 'bob' : 'other-qa');
 });

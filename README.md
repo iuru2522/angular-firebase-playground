@@ -11,7 +11,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the current source layout and data-ac
 - Sign in with email and password or Google, register, and reset a password.
 - See a home screen that changes by role: admin, project manager, developer, QA tester, or reporter.
 - File, list, view, and edit bugs stored in Firestore.
-- Manage test cases in the browser.
+- Manage the shared test-case suite as an active QA tester or administrator.
 - Let admins view and update users and roles.
 - Switch between light and dark theme.
 
@@ -66,9 +66,11 @@ pnpm test
 | `/file-bug`, `/bug-list`, `/bug-details/:id`, `/bug-edit/:id`, `/settings` | Signed-in users |
 | `/admin/users` | Admins |
 | `/admin/users-table` | Legacy route; redirects to `/admin/users` |
-| `/test-cases`, `/test-cases-form`, `/test-cases/:id`, `/test-cases-form/:id` | Active signed-in users |
+| `/test-cases`, `/test-cases/archive`, `/test-cases-form`, `/test-cases/:id`, `/test-cases-form/:id` | Active QA testers and admins |
 
 ## Firestore Security Rules
+
+Test cases are stored in `testCases`. The `testCaseIds` collection reserves IDs across the shared suite, including archives. QA testers can archive and restore their own cases. Admins can archive and restore any case.
 
 Run the local rules tests from the repository root with the Firebase CLI, Java 21+, and Node.js 24.15+ (24.x) or 26+.
 

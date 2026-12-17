@@ -1,8 +1,19 @@
 <section class="test-page">
-  @if (missing()) {
+  @if (loadState() === 'loading') {
+    <p class="test-panel" role="status">Loading test case…</p>
+  } @else if (loadState() === 'error') {
     <div class="test-panel">
-      <h1>Test case not found</h1>
-      <p>This test case is unavailable in the current app session.</p>
+      <h1 role="alert">Could not load this test case</h1>
+      <button mat-stroked-button type="button" (click)="load()">Try again</button>
+      <a mat-button routerLink="/test-cases">Back to test cases</a>
+    </div>
+  } @else if (loadState() === 'missing' || loadState() === 'archived') {
+    <div class="test-panel">
+      <h1>{{ loadState() === 'archived' ? 'Test case is archived' : 'Test case not found' }}</h1>
+      @if (loadState() === 'archived') {
+        <p>Restore this test case before editing it.</p>
+        <a mat-stroked-button routerLink="/test-cases/archive">View archives</a>
+      }
       <a mat-flat-button routerLink="/test-cases">Back to test cases</a>
     </div>
   } @else {
@@ -39,6 +50,8 @@
                 Enter a test case ID.
               } @else if (identifier.hasError('duplicate')) {
                 This test case ID already exists. Enter a different ID.
+              } @else if (identifier.hasError('maxlength')) {
+                Use an ID with at most 100 characters.
               } @else {
                 Enter TC- followed by digits.
               }
@@ -85,7 +98,7 @@
         </div>
       </fieldset>
       @if (saveError()) {
-        <p class="test-feedback test-error-banner" role="alert">Could not save. Your entries are still here. Try again.</p>
+        <p class="test-feedback test-error-banner" role="alert">{{ saveError() }}</p>
       }
       <div class="test-actions">
         <button mat-flat-button type="submit" [disabled]="saving()">{{ editId() ? 'Save changes' : 'Save test case' }}</button>

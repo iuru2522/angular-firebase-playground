@@ -11,12 +11,13 @@ interface WorkspaceAction {
 
 const BUG_LIST: WorkspaceAction = { label: 'Bug list', route: '/bug-list' };
 const FILE_BUG: WorkspaceAction = { label: 'File a bug', route: '/file-bug' };
+const TEST_CASES: WorkspaceAction = { label: 'Test cases', route: '/test-cases' };
 
 const ROLE_ACTIONS: Record<UserRole, readonly WorkspaceAction[]> = {
-  [UserRole.ADMIN]: [{ label: 'Users & roles', route: '/admin/users' }, BUG_LIST],
+  [UserRole.ADMIN]: [{ label: 'Users & roles', route: '/admin/users' }, TEST_CASES, BUG_LIST],
   [UserRole.PROJECT_MANAGER]: [BUG_LIST],
   [UserRole.DEVELOPER]: [BUG_LIST],
-  [UserRole.QA_TESTER]: [{ label: 'Test cases', route: '/test-cases' }, FILE_BUG, BUG_LIST],
+  [UserRole.QA_TESTER]: [TEST_CASES, FILE_BUG, BUG_LIST],
   [UserRole.REPORTER]: [{ ...FILE_BUG, label: 'New report' }, BUG_LIST],
 };
 
