@@ -7,6 +7,8 @@ import { FirebaseInitService } from '@app/core/firebase/firebase-init.service';
 import { AuthError, AuthErrorContext } from '@app/core/auth/models/auth.types';
 import { createUserWithEmailAndPassword, reload, sendPasswordResetEmail, updateProfile, verifyBeforeUpdateEmail } from 'firebase/auth';
 
+export const SIGN_OUT_NAVIGATION = Symbol('sign-out navigation');
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly firebase = inject(FirebaseInitService);

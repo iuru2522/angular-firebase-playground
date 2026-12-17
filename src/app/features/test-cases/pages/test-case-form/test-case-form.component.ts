@@ -1,5 +1,5 @@
 import { TitleCasePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal, TemplateRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +7,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map, Observable } from 'rxjs';
+import { SIGN_OUT_NAVIGATION } from '@app/core/auth/auth.service';
 import {
   TEST_CASE_ID, TEST_CASE_PRIORITIES, TEST_CASE_STATUSES, TEST_CASE_TYPES, TestCase, TestCaseInput,
 } from '@app/features/test-cases/models/test-case.interface';
@@ -19,6 +20,7 @@ const defaults = {
   title: '', testCaseId: '', description: '', testType: '' as TestCaseInput['testType'] | '',
   priority: 'medium' as TestCaseInput['priority'], status: 'Draft' as TestCaseInput['status'],
 };
+const discardDialogId = 'discard-test-case';
 
 @Component({
   selector: 'app-test-case-form',
@@ -32,6 +34,7 @@ export class TestCaseFormComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(TestCaseService);
   private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly discard = viewChild<TemplateRef<unknown>>('discard');
   protected readonly editId = signal<string | null>(null);
   protected readonly loadState = signal<'ready' | 'loading' | 'missing' | 'archived' | 'error'>('ready');
@@ -119,6 +122,7 @@ export class TestCaseFormComponent {
     } finally {
       this.saving.set(false);
     }
+    if (this.destroyRef.destroyed || this.router.currentNavigation()?.extras.info === SIGN_OUT_NAVIGATION) return;
     this.form.markAsPristine();
     await this.router.navigate(['/test-cases'], {
       state: { testCaseFeedback: id ? 'Test case updated.' : 'Test case created.' },
@@ -126,12 +130,16 @@ export class TestCaseFormComponent {
   }
 
   canLeave(): boolean | Observable<boolean> {
+    if (this.router.currentNavigation()?.extras.info === SIGN_OUT_NAVIGATION) {
+      this.dialog.getDialogById(discardDialogId)?.close();
+      return true;
+    }
     if (this.saving()) return false;
     if (this.form.pristine) return true;
     const template = this.discard();
     if (!template) return false;
-    const id = 'discard-test-case';
-    const dialog = this.dialog.getDialogById(id) ?? this.dialog.open(template, { id, closeOnNavigation: false });
+    const dialog = this.dialog.getDialogById(discardDialogId) ??
+      this.dialog.open(template, { id: discardDialogId, closeOnNavigation: false });
     return dialog.afterClosed().pipe(map((discard) => discard === true));
   }
 }
