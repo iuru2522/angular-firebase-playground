@@ -4,7 +4,7 @@ const { createRequire } = require('node:module');
 const { setTimeout: delay } = require('node:timers/promises');
 const { after, before, test } = require('node:test');
 const { assertFails, initializeTestEnvironment } = require('@firebase/rules-unit-testing');
-const { doc, getDoc } = require('firebase/firestore');
+const { doc, getDoc, serverTimestamp, updateDoc } = require('firebase/firestore');
 const requireAdmin = createRequire(require.resolve('../functions/package.json'));
 const { deleteApp, initializeApp } = requireAdmin('firebase-admin/app');
 const { getAuth } = requireAdmin('firebase-admin/auth');
@@ -76,6 +76,42 @@ test('retention reconciliation backfills existing archives and detects overdue T
   assert((await missingField.get()).get('purgeAt').isEqual(deadline));
   assert((await oldestOverdueArchive(db, days(1) * 1000)).seconds <= deadline.seconds);
   assert.equal((await recoverArchiveDeadlines(db)).repaired, 0);
+});
+
+test('retention reconciliation does not flag a case restored after the archive page was read', async () => {
+  const uid = 'restoring-qa';
+  const record = cases.doc('TC-504');
+  await db.collection('users').doc(uid).set({ isActive: true, role: 'qa_tester' });
+  await record.set({ isArchived: true, archivedAt: Timestamp.now(), createdBy: uid, purgeAt: null });
+  const client = environment.authenticatedContext(uid).firestore();
+  let restored = false;
+  const dbWithConcurrentRestore = {
+    collection: db.collection.bind(db),
+    doc: db.doc.bind(db),
+    async runTransaction(update) {
+      if (!restored) {
+        // The monitor has listed the archive but has not read its current state in the transaction yet.
+        await updateDoc(doc(client, 'testCases', record.id), {
+          isArchived: false,
+          restoredAt: serverTimestamp(),
+          restoredBy: uid,
+          updatedAt: serverTimestamp(),
+          updatedBy: uid,
+          purgeAt: null,
+        });
+        restored = true;
+      }
+      return db.runTransaction(update);
+    },
+  };
+
+  const result = await recoverArchiveDeadlines(dbWithConcurrentRestore);
+  assert.equal(restored, true);
+  assert.equal(result.repaired, 0);
+  assert.equal(result.invalid, 0);
+  const current = await record.get();
+  assert.equal(current.get('isArchived'), false);
+  assert.equal(current.get('purgeAt'), null);
 });
 
 test('retention reconciliation resumes past a full page of invalid archives', async () => {
