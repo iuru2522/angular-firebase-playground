@@ -80,29 +80,38 @@
 </section>
 
 <ng-template #rowActions let-testCase>
-  <button mat-stroked-button type="button" [matMenuTriggerFor]="actions" [disabled]="pending()" [attr.aria-label]="'Actions for ' + testCase.title">
-    More
-  </button>
-  <mat-menu #actions="matMenu">
-    @if (!archived) {
-      <a mat-menu-item [routerLink]="['/test-cases-form', testCase.id]">Edit test case</a>
-    }
-    @if (canArchive(testCase)) {
-      <button mat-menu-item type="button" (click)="confirmArchive(archiveDialog, testCase)">
-        {{ archived ? 'Restore test case' : 'Archive test case' }}
-      </button>
-    }
-  </mat-menu>
+  @if (restoreUnavailableReason(testCase); as reason) {
+    <span>{{ reason }}</span>
+  } @else if (!archived || canArchive(testCase)) {
+    <button mat-stroked-button type="button" [matMenuTriggerFor]="actions" [disabled]="pending()" [attr.aria-label]="'Actions for ' + testCase.title">
+      More
+    </button>
+    <mat-menu #actions="matMenu">
+      @if (!archived) {
+        <a mat-menu-item [routerLink]="['/test-cases-form', testCase.id]">Edit test case</a>
+      }
+      @if (canArchive(testCase)) {
+        <button mat-menu-item type="button" (click)="confirmArchive(archiveDialog, testCase)">
+          {{ archived ? 'Restore test case' : 'Archive test case' }}
+        </button>
+      }
+    </mat-menu>
+  }
 </ng-template>
 
 <ng-template #archiveDialog let-testCase>
+  @let unavailable = restoreUnavailableReason(testCase);
   <h2 mat-dialog-title>{{ archived ? 'Restore test case?' : 'Archive test case?' }}</h2>
   <mat-dialog-content>
     {{ testCase.id }} &middot; {{ testCase.title }}
-    {{ archived ? 'will return to the shared suite.' : 'will move to the archive.' }}
+    @if (unavailable) {
+      <p>{{ unavailable }}.</p>
+    } @else {
+      {{ archived ? 'will return to the shared suite.' : 'will move to the archive.' }}
+    }
   </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button mat-stroked-button type="button" [mat-dialog-close]="false">Cancel</button>
-    <button mat-flat-button type="button" [mat-dialog-close]="true">{{ archived ? 'Restore' : 'Archive' }}</button>
+    <button mat-flat-button type="button" [mat-dialog-close]="true" [disabled]="!!unavailable">{{ archived ? 'Restore' : 'Archive' }}</button>
   </mat-dialog-actions>
 </ng-template>
