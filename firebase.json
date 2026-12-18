@@ -1,5 +1,16 @@
 {
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs22"
+  },
+  "emulators": {
+    "auth": { "port": 49099 },
+    "firestore": { "port": 48080 },
+    "functions": { "port": 45001 },
+    "ui": { "enabled": false }
   }
 }

@@ -231,6 +231,18 @@ test('archives are visible and restorable only by their QA creator or an active 
   assert.equal(restored.data().purgeAt, null);
 });
 
+test('clients cannot set archive deadlines or restore expired archived cases', async () => {
+  await assertSucceeds(createCase(otherQa, 'TC-211', 'other-qa'));
+  await assertFails(updateDoc(caseRef(otherQa, 'TC-211'), { ...archive('other-qa'), purgeAt: now }));
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(caseRef(context.firestore(), 'TC-211'), {
+      isArchived: true, archivedAt: now, archivedBy: 'other-qa',
+    });
+  });
+  await assertFails(updateDoc(caseRef(otherQa, 'TC-211'), restore('other-qa')));
+  await assertFails(updateDoc(caseRef(admin, 'TC-211'), restore('admin')));
+});
+
 test('signed-out, inactive, non-QA, and unprovisioned accounts cannot access test cases', async () => {
   for (const [db, uid] of [[anonymous, 'anonymous'], [inactive, 'inactive'], [alice, 'alice'],
     [newcomer, 'newcomer'], [environment.authenticatedContext('unprovisioned').firestore(), 'unprovisioned']]) {

@@ -86,3 +86,24 @@ firebase deploy --only firestore:rules --project test-ang-auth
 ```
 
 After deployment, compare the published rules in Firebase Console with [firestore.rules](firestore.rules).
+
+## Test-case retention and account deletion
+
+Archives expire 90 days after the latest archive. Restoring clears `purgeAt`. Firestore TTL usually deletes within 24 hours of expiry. [Firestore TTL documentation](https://firebase.google.com/docs/firestore/ttl)
+
+Deploy to a dedicated non-production Firebase project with billing enabled.
+
+```bash
+npm ci --prefix functions
+firebase deploy --only functions,firestore --project YOUR_STAGING_PROJECT_ID
+```
+
+Confirm `testCases.purgeAt` is active. Verify that an expired archive is deleted and a restored case survives. Watch TTL metrics and alert on lifecycle function errors.
+
+Delete a disposable Auth account individually and verify its actor UIDs are cleared while shared content survives. Bulk deletion skips the trigger. Free-text fields can still contain personal information. [Firebase Auth trigger documentation](https://firebase.google.com/docs/functions/auth-events)
+
+Use Firebase CLI 15 with Java 21 or CLI 16 with Java 25 for local checks.
+
+```bash
+firebase emulators:exec --only auth,firestore,functions --project demo-angular-firebase-playground "node --test --test-concurrency=1 tests/firestore.rules.test.mjs tests/test-case-lifecycle.test.cjs"
+```
