@@ -83,7 +83,13 @@ service cloud.firestore {
     }
 
     function canUseTestCases() {
-      return isActiveUser() && currentProfile().role in ['qa_tester', 'admin'];
+      return isActiveUser() && currentProfile().role in ['qa_tester', 'admin']
+        && !isDeletedTestCaseAccount(request.auth.uid);
+    }
+
+    function isDeletedTestCaseAccount(uid) {
+      let uidHash = hashing.sha256(uid).toHexString().lower();
+      return exists(/databases/$(database)/documents/deletedTestCaseAccounts/$(uidHash));
     }
 
     function validTestCaseId(id) {
@@ -143,6 +149,7 @@ service cloud.firestore {
           && after.archivedAt == request.time && after.archivedBy == request.auth.uid)
         || (before.isArchived == true && after.isArchived == false
           && fields.hasOnly(['isArchived', 'restoredAt', 'restoredBy', 'purgeAt', 'updatedAt', 'updatedBy'])
+          && request.time < before.archivedAt + duration.value(90, 'd')
           && after.restoredAt == request.time && after.restoredBy == request.auth.uid && after.purgeAt == null)
       );
     }

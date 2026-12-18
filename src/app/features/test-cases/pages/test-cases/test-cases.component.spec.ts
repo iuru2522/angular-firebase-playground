@@ -108,4 +108,43 @@ describe('TestCasesComponent', () => {
     expect(stub.records.get('TC-001')?.isArchived).toBeFalse();
     expect(harness.routeNativeElement?.textContent).toContain('No archived test cases');
   });
+
+  it('replaces Restore with an expiry message at the 90-day deadline even without purgeAt', async () => {
+    const archivedAt = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    stub.records.set('TC-001', testCaseFixture('TC-001', 'Expired test case', { isArchived: true, archivedAt }));
+    const harness = await RouterTestingHarness.create('/test-cases/archive');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).toContain('Restore period expired');
+    expect(page.querySelector('button[aria-label="Actions for Expired test case"]')).toBeNull();
+    expect(page.querySelector('a[href="/test-cases/TC-001"]')).toBeTruthy();
+  });
+
+  it('disables an open restore confirmation when the archive expires', fakeAsync(() => {
+    const archivedAt = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000 + 2000);
+    stub.records.set('TC-001', testCaseFixture('TC-001', 'Expiring test case', { isArchived: true, archivedAt }));
+    const restore = spyOn(stub.repository, 'setArchived').and.callThrough();
+    let harness!: RouterTestingHarness;
+    void RouterTestingHarness.create('/test-cases/archive').then((created) => { harness = created; });
+    tick();
+    harness.detectChanges();
+
+    const overlays = TestBed.inject(OverlayContainer).getContainerElement();
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('button[aria-label="Actions for Expiring test case"]')!.click();
+    tick(200);
+    harness.detectChanges();
+    overlays.querySelector<HTMLButtonElement>('[role="menuitem"]')!.click();
+    tick(200);
+    harness.detectChanges();
+    const dialog = overlays.querySelector('mat-dialog-container');
+    const confirm = dialog?.querySelector<HTMLButtonElement>('button[mat-flat-button]');
+    expect(confirm?.disabled).toBeFalse();
+
+    tick(1600);
+    harness.detectChanges();
+    expect(confirm?.disabled).toBeTrue();
+    expect(overlays.textContent).toContain('Restore period expired');
+    expect(restore).not.toHaveBeenCalled();
+  }));
 });

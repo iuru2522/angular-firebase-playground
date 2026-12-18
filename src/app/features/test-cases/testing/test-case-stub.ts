@@ -54,7 +54,9 @@ export function stubTestCaseRepository() {
     async setArchived(id: string, archived: boolean) {
       const record = records.get(id);
       if (!record) throw new Error('Missing fixture');
-      records.set(id, { ...record, isArchived: archived });
+      records.set(id, archived
+        ? { ...record, isArchived: true, archivedAt: new Date() }
+        : { ...record, isArchived: false, purgeAt: null });
     },
   } satisfies Pick<TestCaseRepository, 'list' | 'getById' | 'create' | 'update' | 'setArchived'>;
   return { records, repository };
