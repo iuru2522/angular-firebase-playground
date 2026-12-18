@@ -53,25 +53,58 @@ test('archive trigger sets a 90-day deadline, restore clears it, and rearchive r
   await eventually(async () => assert(expected(archiveTime).isEqual((await ref.get()).get('purgeAt'))));
 
   await ref.update({ isArchived: false, purgeAt: null });
-  assert.equal(await ensureArchiveDeadline(db, ref), false);
+  assert.equal(await ensureArchiveDeadline(db, ref), 'unchanged');
   assert.equal((await ref.get()).get('purgeAt'), null);
 
   const rearchiveTime = new Timestamp(archiveTime.seconds + days(2), archiveTime.nanoseconds);
   await ref.update({ isArchived: true, archivedAt: rearchiveTime });
   await eventually(async () => assert(expected(rearchiveTime).isEqual((await ref.get()).get('purgeAt'))));
-  assert.equal(await ensureArchiveDeadline(db, ref), false);
+  assert.equal(await ensureArchiveDeadline(db, ref), 'unchanged');
 });
 
 test('retention reconciliation backfills existing archives and detects overdue TTL deletions', async () => {
   const archivedAt = new Timestamp(Timestamp.now().seconds - days(93), 0);
   const legacy = cases.doc('TC-502');
+  const missingField = cases.doc('TC-503');
   await legacy.set({ isArchived: true, archivedAt, purgeAt: null });
-  const { repaired } = await recoverArchiveDeadlines(db);
-  assert(repaired >= 1);
+  await missingField.set({ isArchived: true, archivedAt });
+  const { repaired, invalid } = await recoverArchiveDeadlines(db);
+  assert.equal(repaired, 2);
+  assert.equal(invalid, 0);
   const deadline = (await legacy.get()).get('purgeAt');
   assert.equal(deadline.seconds, archivedAt.seconds + days(90));
+  assert((await missingField.get()).get('purgeAt').isEqual(deadline));
   assert((await oldestOverdueArchive(db, days(1) * 1000)).seconds <= deadline.seconds);
   assert.equal((await recoverArchiveDeadlines(db)).repaired, 0);
+});
+
+test('retention reconciliation resumes past a full page of invalid archives', async () => {
+  const batch = db.batch();
+  for (let i = 2000; i < 2200; i++) {
+    batch.set(cases.doc(`TC-${i}`), { isArchived: true, archivedAt: null, purgeAt: null });
+  }
+  const archivedAt = Timestamp.now();
+  const valid = cases.doc('TC-9000');
+  batch.set(valid, { isArchived: true, archivedAt });
+  await batch.commit();
+
+  assert.deepEqual(await recoverArchiveDeadlines(db), { scanned: 200, repaired: 0, invalid: 200 });
+  assert.equal((await valid.get()).get('purgeAt'), undefined);
+  // The cursor remains usable if TTL or an operator deletes its anchor before the next run.
+  await cases.doc('TC-2199').delete();
+  const higherId = cases.doc('TC-9001');
+  await higherId.set({ isArchived: true, archivedAt });
+
+  const second = await recoverArchiveDeadlines(db);
+  assert.equal(second.repaired, 1);
+  assert.equal(second.invalid, 0);
+  assert.equal((await valid.get()).get('purgeAt').seconds, archivedAt.seconds + days(90));
+  assert.equal((await higherId.get()).get('purgeAt'), undefined);
+
+  // The next sweep starts at the beginning and includes IDs added during the previous one.
+  assert.equal((await recoverArchiveDeadlines(db)).invalid, 199);
+  assert.equal((await recoverArchiveDeadlines(db)).repaired, 1);
+  assert.equal((await higherId.get()).get('purgeAt').seconds, archivedAt.seconds + days(90));
 });
 
 test('permanent Auth deletion clears attribution beyond 500 records and safely retries', async () => {

@@ -41,9 +41,9 @@ exports.monitorTestCaseRetention = onSchedule({
   maxBackoffSeconds: 300,
   timeoutSeconds: 300,
 }, async () => {
-  const { scanned, repaired } = await recoverArchiveDeadlines(db);
-  if (scanned) logger.info('Reconciled missing test case archive deadlines', { scanned, repaired });
-  if (scanned !== repaired) logger.error('Some archived test cases still need a valid deadline', { scanned, repaired });
+  const { scanned, repaired, invalid } = await recoverArchiveDeadlines(db);
+  if (repaired) logger.info('Reconciled missing test case archive deadlines', { scanned, repaired });
+  if (invalid) logger.error('Archived test cases have an invalid archive timestamp', { scanned, invalid });
 
   const oldest = await oldestOverdueArchive(db, 24 * 60 * 60 * 1000);
   if (oldest) logger.error('Firestore test case TTL deletion is overdue', { expiredAt: oldest.toDate().toISOString() });
