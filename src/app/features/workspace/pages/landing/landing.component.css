@@ -16,7 +16,7 @@
   gap: 1.25rem;
   margin: auto;
   padding: 2rem;
-  color: var(--gh-fg-muted);
+  color: var(--bt-fg-muted);
   text-align: center;
 }
 
@@ -93,7 +93,7 @@
     'Apple Color Emoji',
     'Segoe UI Emoji';
   font-size: 14px;
-  color: var(--gh-fg-default);
+  color: var(--bt-fg-default);
   box-sizing: border-box;
 }
 
