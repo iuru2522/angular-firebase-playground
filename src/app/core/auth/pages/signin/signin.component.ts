@@ -102,6 +102,18 @@ export class SigninComponent {
         return 'This account has been disabled. Please contact support.';
       case 'auth/too-many-requests':
         return 'Too many failed attempts. Please try again later.';
+      case 'auth/popup-closed-by-user':
+      case 'auth/cancelled-popup-request':
+        return 'Google sign-in was cancelled. Please try again.';
+      case 'auth/popup-blocked':
+        return 'Your browser blocked the Google sign-in popup. Allow popups for this site and try again.';
+      case 'auth/network-request-failed':
+        return 'Network error. Check your connection and try again.';
+      case 'auth/unauthorized-domain':
+      case 'auth/operation-not-allowed':
+        return 'Google sign-in is not available right now. Please sign in with email and password.';
+      case 'auth/account-exists-with-different-credential':
+        return 'An account already exists with this email using a different sign-in method.';
       default:
         return 'Sign in failed. Please try again.';
     }
