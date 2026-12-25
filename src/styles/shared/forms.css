@@ -6,19 +6,19 @@
 .form-label {
   display: block;
   margin-bottom: 8px;
-  color: var(--gh-fg-default);
+  color: var(--bt-fg-default);
   font-weight: 600;
   font-size: var(--font-size-sm);
 }
 
 .form-label.required::after {
   content: ' *';
-  color: var(--gh-danger-emphasis);
+  color: var(--bt-danger-emphasis);
 }
 
 .form-label[aria-required='true']::after {
   content: ' (required)';
-  color: var(--gh-danger-emphasis);
+  color: var(--bt-danger-emphasis);
   font-size: var(--font-size-xs);
 }
 
@@ -28,14 +28,14 @@
 .form-control {
   width: 100%;
   padding: 12px 16px;
-  border: 1px solid var(--gh-border-default);
+  border: 1px solid var(--bt-border-default);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
   transition:
     border-color 0.3s ease,
     box-shadow 0.3s ease;
-  background: var(--gh-canvas-default);
-  color: var(--gh-fg-default);
+  background: var(--bt-canvas-default);
+  color: var(--bt-fg-default);
   box-sizing: border-box;
 }
 
@@ -45,14 +45,14 @@
 .form-control:focus,
 .form-control:focus-visible {
   outline: none;
-  border-color: var(--gh-focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gh-focus) 18%, transparent);
+  border-color: var(--bt-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bt-focus) 18%, transparent);
 }
 
 .form-group input::placeholder,
 .form-group textarea::placeholder,
 .form-control::placeholder {
-  color: var(--gh-fg-muted);
+  color: var(--bt-fg-muted);
 }
 
 .form-group textarea,
@@ -77,23 +77,23 @@
 .form-group select.ng-invalid.ng-touched,
 .form-control.ng-invalid.ng-touched,
 .form-control.error {
-  border-color: var(--gh-danger-emphasis);
-  box-shadow: 0 0 0 3px var(--gh-danger-muted);
+  border-color: var(--bt-danger-emphasis);
+  box-shadow: 0 0 0 3px var(--bt-danger-muted);
 }
 
 .form-group input.ng-valid.ng-touched,
 .form-group textarea.ng-valid.ng-touched,
 .form-group select.ng-valid.ng-touched,
 .form-control.ng-valid.ng-touched {
-  border-color: var(--gh-accent);
-  box-shadow: 0 0 0 3px var(--gh-success-muted);
+  border-color: var(--bt-accent);
+  box-shadow: 0 0 0 3px var(--bt-success-muted);
 }
 
 .form-control.error:focus,
 .form-control.ng-invalid.ng-touched:focus,
 .form-control.ng-valid.ng-touched:focus {
-  border-color: var(--gh-focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gh-focus) 18%, transparent);
+  border-color: var(--bt-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bt-focus) 18%, transparent);
 }
 
 .form-actions {
@@ -104,7 +104,7 @@
   justify-content: flex-end;
   margin-top: 30px;
   padding-top: 20px;
-  border-top: 1px solid var(--gh-border-default);
+  border-top: 1px solid var(--bt-border-default);
 }
 
 .alert {
@@ -116,16 +116,16 @@
 
 .alert-success,
 .success-message {
-  background: var(--gh-success-muted);
-  color: var(--gh-success);
-  border: 1px solid var(--gh-success-border);
+  background: var(--bt-success-muted);
+  color: var(--bt-success);
+  border: 1px solid var(--bt-success-border);
   text-align: center;
 }
 
 .alert-error {
-  background: var(--gh-danger-muted);
-  color: var(--gh-danger-fg);
-  border: 1px solid var(--gh-danger-border);
+  background: var(--bt-danger-muted);
+  color: var(--bt-danger-fg);
+  border: 1px solid var(--bt-danger-border);
   text-align: center;
 }
 
@@ -137,7 +137,7 @@
 }
 
 .error-message {
-  color: var(--gh-danger-fg);
+  color: var(--bt-danger-fg);
   font-size: 13px;
   margin-top: 5px;
   display: block;
