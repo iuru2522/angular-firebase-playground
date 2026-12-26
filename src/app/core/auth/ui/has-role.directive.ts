@@ -1,5 +1,6 @@
-import { Directive, TemplateRef, ViewContainerRef, OnInit, OnDestroy, input, effect } from '@angular/core';
-import { Subject, takeUntil } from 'rxjs';
+import { Directive, TemplateRef, ViewContainerRef, DestroyRef, inject, input, effect } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, switchMap } from 'rxjs';
 import { UserService } from '@app/core/auth/state/user.service';
 import { UserRole } from '@app/core/auth/models/user-role.enum';
 
@@ -7,9 +8,10 @@ import { UserRole } from '@app/core/auth/models/user-role.enum';
   selector: '[hasRole]',
   standalone: true
 })
-export class HasRoleDirective implements OnInit, OnDestroy {
-  private destroy$ = new Subject<void>();
-  
+export class HasRoleDirective {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly roles$ = new Subject<UserRole[]>();
+
   hasRole = input<UserRole | UserRole[]>([]);
 
   constructor(
@@ -17,35 +19,24 @@ export class HasRoleDirective implements OnInit, OnDestroy {
     private viewContainer: ViewContainerRef,
     private userService: UserService
   ) {
-    effect(() => {
-      this.updateView();
-    });
-  }
-
-  ngOnInit() {
-    this.updateView();
-  }
-
-  private updateView() {
-    const roles = this.hasRole();
-    if (!roles || (Array.isArray(roles) && roles.length === 0)) {
-      return;
-    }
-
-    const roleArray = Array.isArray(roles) ? roles : [roles];
-    
-    this.userService.hasAnyRole(roleArray).pipe(
-      takeUntil(this.destroy$)
+    this.roles$.pipe(
+      switchMap(roles => this.userService.hasAnyRole(roles)),
+      takeUntilDestroyed(this.destroyRef)
     ).subscribe(hasRole => {
       this.viewContainer.clear();
       if (hasRole) {
         this.viewContainer.createEmbeddedView(this.templateRef);
       }
     });
-  }
 
-  ngOnDestroy() {
-    this.destroy$.next();
-    this.destroy$.complete();
+    effect(() => {
+      const roles = this.hasRole();
+      const roleArray = Array.isArray(roles) ? roles : [roles];
+      if (roleArray.length === 0) {
+        this.viewContainer.clear();
+        return;
+      }
+      this.roles$.next(roleArray);
+    });
   }
 }

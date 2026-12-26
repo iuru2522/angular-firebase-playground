@@ -1,7 +1,8 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, DestroyRef, inject, signal, computed, PLATFORM_ID } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { isPlatformBrowser } from '@angular/common';
 import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { firstValueFrom, Subscription } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { AuthService, SIGN_OUT_NAVIGATION } from '@app/core/auth/auth.service';
 import { UserService } from '@app/core/auth/state/user.service';
 import { FirebaseDiagnosticService } from '@app/core/firebase/firebase-diagnostic.service';
@@ -33,7 +34,7 @@ const settingsLink = { path: '/settings', icon: 'settings', label: 'Settings' };
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent implements OnInit, OnDestroy {
+export class AppComponent implements OnInit {
   readonly title = 'angular-firebase-playground';
 
   private readonly authService = inject(AuthService);
@@ -42,8 +43,7 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly themeService = inject(ThemeService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly router = inject(Router);
-
-  private authSubscription?: Subscription;
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly user = signal<AppUser | null | undefined>(undefined);
   readonly isAuthenticated = computed(() => !!this.user());
@@ -74,10 +74,6 @@ export class AppComponent implements OnInit, OnDestroy {
       this.initializeAuthState();
       this.runDiagnostics();
     }
-  }
-
-  ngOnDestroy(): void {
-    this.cleanupAuthSubscription();
   }
 
   async logout(): Promise<void> {
@@ -117,9 +113,14 @@ export class AppComponent implements OnInit, OnDestroy {
       this.showOfflineFallback.set(true);
     }, 15000);
 
-    this.authSubscription = this.userService.getCurrentUserState().subscribe({
+    const unregisterTimeoutCleanup = this.destroyRef.onDestroy(() => clearTimeout(timeoutId));
+
+    this.userService.getCurrentUserState().pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
       next: (user) => {
         clearTimeout(timeoutId);
+        unregisterTimeoutCleanup();
         this.user.set(user);
         this.showOfflineFallback.set(false);
 
@@ -129,18 +130,12 @@ export class AppComponent implements OnInit, OnDestroy {
       },
       error: (err: unknown) => {
         clearTimeout(timeoutId);
+        unregisterTimeoutCleanup();
         console.error('Auth initialization error:', err);
         this.error.set(err instanceof Error ? err.message : 'Authentication error');
         this.showOfflineFallback.set(true);
       }
     });
-  }
-
-  private cleanupAuthSubscription(): void {
-    if (this.authSubscription) {
-      this.authSubscription.unsubscribe();
-      this.authSubscription = undefined;
-    }
   }
 
   private async runDiagnostics(): Promise<void> {
