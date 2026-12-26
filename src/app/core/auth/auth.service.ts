@@ -32,8 +32,6 @@ export class AuthService {
   constructor() {
     this.initializeAuth();
     
-    // One subscription for the lifetime of this root service; it keeps
-    // currentUser in sync and is torn down when the service is destroyed.
     this.authState$.pipe(takeUntilDestroyed()).subscribe();
   }
 

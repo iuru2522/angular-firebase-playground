@@ -19,9 +19,6 @@ export class HasRoleDirective {
     private viewContainer: ViewContainerRef,
     private userService: UserService
   ) {
-    // A single subscription for the directive's lifetime: switchMap drops
-    // the previous role check whenever the input changes, instead of
-    // stacking a new subscription on every updateView() call.
     this.roles$.pipe(
       switchMap(roles => this.userService.hasAnyRole(roles)),
       takeUntilDestroyed(this.destroyRef)
