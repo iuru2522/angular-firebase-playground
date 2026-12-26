@@ -1,4 +1,5 @@
-import { inject, Injectable, PLATFORM_ID, effect, signal } from '@angular/core';
+import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { isPlatformBrowser } from '@angular/common';
 import { from, Observable, of } from 'rxjs';
 import { tap, switchMap } from 'rxjs/operators';
@@ -31,10 +32,9 @@ export class AuthService {
   constructor() {
     this.initializeAuth();
     
-    // Use effect for reactive subscription instead of manual subscription
-    effect(() => {
-      this.authState$.subscribe();
-    });
+    // One subscription for the lifetime of this root service; it keeps
+    // currentUser in sync and is torn down when the service is destroyed.
+    this.authState$.pipe(takeUntilDestroyed()).subscribe();
   }
 
   private async initializeAuth(): Promise<void> {

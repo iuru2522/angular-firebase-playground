@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal, TemplateRef } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -29,6 +29,7 @@ export class AdminUsersTableComponent {
   private readonly userService = inject(UserService);
   private readonly store = inject(AdminUsersStore);
   private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly currentUser = toSignal(this.userService.getCurrentUser());
   private readonly drafts = signal<ReadonlyMap<string, UserRole>>(new Map());
 
@@ -105,7 +106,7 @@ export class AdminUsersTableComponent {
       id,
       data: change,
       width: '28rem',
-    }).afterClosed().subscribe((confirmed) => {
+    }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
       if (confirmed) void this.apply(change);
     });
   }
