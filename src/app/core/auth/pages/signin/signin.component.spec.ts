@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { AuthService } from '@app/core/auth/auth.service';
 import { SigninComponent } from './signin.component';
@@ -24,5 +24,55 @@ describe('SigninComponent', () => {
     expect(component.isSubmitting()).toBeFalse();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
       .toContain('Email or password is incorrect');
+  });
+
+  it('shows a clear message when the Google popup is cancelled', async () => {
+    TestBed.configureTestingModule({
+      imports: [SigninComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            login: () => new Subject<never>(),
+            loginWithGoogle: () => Promise.reject({ code: 'auth/popup-closed-by-user' }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(SigninComponent);
+    const component = fixture.componentInstance;
+
+    await component.onGoogleSignIn();
+    fixture.detectChanges();
+
+    expect(component.isSubmitting()).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
+      .toContain('Google sign-in was cancelled');
+  });
+
+  it('navigates home after successful Google sign-in', async () => {
+    TestBed.configureTestingModule({
+      imports: [SigninComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            login: () => new Subject<never>(),
+            loginWithGoogle: () => Promise.resolve({ uid: 'google-user' }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(SigninComponent);
+    const component = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+
+    await component.onGoogleSignIn();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
+    expect(component.error()).toBeNull();
   });
 });
