@@ -18,8 +18,8 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 30px;
-  background: var(--gh-surface-default);
-  border: 1px solid var(--gh-border-default);
+  background: var(--bt-surface-default);
+  border: 1px solid var(--bt-border-default);
   padding: 25px;
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
@@ -27,7 +27,7 @@
 
 .page-header h1,
 .page-header h2 {
-  color: var(--gh-fg-default);
+  color: var(--bt-fg-default);
   margin: 0;
   font-size: var(--font-size-xl);
   font-weight: 700;
@@ -48,13 +48,13 @@
 }
 
 .page-subtitle {
-  color: var(--gh-fg-muted);
+  color: var(--bt-fg-muted);
   margin: 0 0 20px 0;
 }
 
 .page-card {
-  background: var(--gh-surface-default);
-  border: 1px solid var(--gh-border-default);
+  background: var(--bt-surface-default);
+  border: 1px solid var(--bt-border-default);
   border-radius: var(--radius-md);
   padding: 30px;
   box-shadow: var(--shadow-sm);
@@ -67,7 +67,7 @@
 
 .page-title {
   text-align: center;
-  color: var(--gh-fg-default);
+  color: var(--bt-fg-default);
   margin-bottom: 30px;
   font-size: var(--font-size-xl);
 }
@@ -78,7 +78,7 @@
   align-items: center;
   min-height: 100vh;
   padding: 20px;
-  background: var(--gh-canvas-inset);
+  background: var(--bt-canvas-inset);
   box-sizing: border-box;
 }
 
@@ -91,25 +91,25 @@
   max-width: var(--status-card-max-width);
   width: 100%;
   padding: 40px;
-  background: var(--gh-surface-default);
-  border: 1px solid var(--gh-border-default);
+  background: var(--bt-surface-default);
+  border: 1px solid var(--bt-border-default);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
 }
 
 .status-card h1 {
-  color: var(--gh-fg-default);
+  color: var(--bt-fg-default);
   margin: 0 0 20px 0;
   font-size: var(--font-size-xl);
 }
 
 .status-card h2 {
-  color: var(--gh-danger-emphasis);
+  color: var(--bt-danger-emphasis);
   margin: 0 0 1rem 0;
 }
 
 .status-card p {
-  color: var(--gh-fg-muted);
+  color: var(--bt-fg-muted);
   margin: 10px 0;
   line-height: 1.6;
 }
@@ -127,8 +127,8 @@
 }
 
 .status-btn {
-  background: var(--gh-focus);
-  color: var(--gh-accent-fg);
+  background: var(--bt-focus);
+  color: var(--bt-accent-fg);
   border: none;
   padding: 12px 24px;
   border-radius: var(--radius-sm);
@@ -143,34 +143,34 @@
 
 .status-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 16px color-mix(in srgb, var(--gh-focus) 30%, transparent);
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--bt-focus) 30%, transparent);
 }
 
 .status-btn--danger {
-  background: var(--gh-danger);
+  background: var(--bt-danger);
   margin-top: 0;
   padding: 12px 30px;
 }
 
 .status-btn--danger:hover {
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--gh-danger) 35%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--bt-danger) 35%, transparent);
 }
 
 .status-btn--muted {
-  background: var(--gh-btn-bg-hover);
-  color: var(--gh-fg-default);
-  border: 1px solid var(--gh-border-default);
+  background: var(--bt-btn-bg-hover);
+  color: var(--bt-fg-default);
+  border: 1px solid var(--bt-border-default);
   margin-top: 0;
 }
 
 .status-btn--muted:hover {
-  background: var(--gh-btn-bg-hover);
+  background: var(--bt-btn-bg-hover);
   transform: none;
   box-shadow: none;
 }
 
 .status-card h1.status-card__danger-title {
-  color: var(--gh-danger-emphasis);
+  color: var(--bt-danger-emphasis);
 }
 
 .status-card .status-actions .status-btn {
@@ -187,8 +187,8 @@
 }
 
 .contact-info {
-  background: var(--gh-surface-overlay);
-  border: 1px solid var(--gh-border-default);
+  background: var(--bt-surface-overlay);
+  border: 1px solid var(--bt-border-default);
   padding: 20px;
   border-radius: 8px;
   margin-bottom: 30px;
@@ -196,7 +196,7 @@
 }
 
 .contact-info h3 {
-  color: var(--gh-fg-default);
+  color: var(--bt-fg-default);
   margin: 0 0 15px 0;
   text-align: center;
 }
@@ -209,7 +209,7 @@
 
 .contact-info li {
   padding: 8px 0;
-  color: var(--gh-fg-muted);
+  color: var(--bt-fg-muted);
   font-size: var(--font-size-sm);
 }
 
@@ -220,7 +220,7 @@
 
 .error-details summary {
   cursor: pointer;
-  color: var(--gh-link);
+  color: var(--bt-link);
   font-weight: 500;
 }
 
@@ -231,7 +231,7 @@
 
 .error-details li {
   margin-bottom: 0.25rem;
-  color: var(--gh-fg-muted);
+  color: var(--bt-fg-muted);
 }
 
 @media (max-width: 768px) {
